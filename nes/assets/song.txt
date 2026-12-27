@@ -1,5 +1,35 @@
-# 14 bars, 6 television frames a sixteenth (150 beats a minute). A bar is four lines:
-# chord and styles, the lead (a note, or a dot that holds, a dash that stops), then the next bar.
+# The song: 92 bars, 6 television frames a sixteenth (150 beats a minute), two lines a
+# bar: chord and style, then the lead (a note, a dot that holds, a dash that stops).
+# scene 1, the lake
+Dm moon
+- . . . . . . . . . . . . . . .
+Bb moon
+- . . . . . . . . . . . . . . .
+F moon
+A5 . . . . . . . C6 . . . . . . .
+C moon
+G5 . . . . . . . . . . . E5 . . .
+Dm calm
+D5 . . . A5 . . . G5 . . . F5 . . .
+Bb calm
+F5 . . . . . . . D5 . . . F5 . . .
+Gm calm
+G5 . . . . . A#5 . A5 . . . G5 . . .
+A calm
+A5 . . . . . . . E5 . . . C#5 . . .
+F half
+C6 . . . . . A5 . . . . . F5 . . .
+C half
+G5 . . . . . C6 . . . . . E6 . . .
+Dm half
+F6 . . . . . E6 . D6 . . . A5 . . .
+Bb half
+D6 . . . . . C6 . A#5 . . . F5 . . .
+Gm half
+G5 . A#5 . D6 . . . G6 . . . F6 . D6 .
+A moon
+E6 . . . . . . . - . . . . . . .
+# scene 2, the reef
 Dm calm
 D5 . . . . . A5 . . . . . G5 . F5 .
 Bb calm
@@ -28,3 +58,135 @@ Gm run
 G6 . . F6 . . D6 . A#5 . D6 . G6 . A#6 .
 A last
 A6 . . . . . E6 . C#6 . A5 . . . . .
+# scene 3, the throat
+Dm groove
+- . . . . . . . . . . . . . . .
+Dm groove
+- . . . . . . . . . . . . . . .
+Bb groove
+- . . . . . A4 . A#4 . D5 . F5 . . .
+A groove
+E5 . . . . . C#5 . . . . . A4 . . .
+Dm groove
+D5 . . D5 . . F5 . . . E5 . D5 . . .
+Dm groove
+A4 . . D5 . . F5 . G5 . F5 . D5 . . .
+Bb groove
+F5 . . F5 . . A#5 . . . A5 . F5 . . .
+A groove
+E5 . . . . . G5 . E5 . C#5 . A4 . . .
+Gm groove
+G5 . . G5 . . A#5 . . . A5 . G5 . . .
+Dm groove
+F5 . . A5 . . D6 . . . A5 . F5 . . .
+Gm groove
+A#5 . . A#5 . . D6 . . . C6 . A#5 . . .
+A groove
+A5 . . . . . C#6 . . . E6 . . . . .
+Bb groove
+D6 . A#5 . F5 . A#5 . D6 . F6 . D6 . A#5 .
+A rise
+C#6 . . . . . . . E6 . . . A6 . . .
+# scene 4, the columns
+Am half
+A5 . . . . . E5 . . . C6 . . . B5 .
+F half
+A5 . . . . . . . F5 . . . A5 . . .
+C half
+G5 . . . . . E5 . . . G5 . . . C6 .
+G half
+B5 . . . . . . . D6 . . . B5 . . .
+Am half
+C6 . . . . . A5 . . . E6 . . . D6 .
+F half
+C6 . . . . . . . A5 . . . C6 . . .
+C half
+E6 . . . . . C6 . . . G5 . . . C6 .
+G half
+D6 . . . . . . . B5 . . . G5 . . .
+Am run
+E6 . C6 . A5 . C6 . E6 . . . D6 . C6 .
+F run
+F6 . . . C6 . . . A5 . C6 . F6 . . .
+C run
+E6 . C6 . G5 . C6 . E6 . . . G6 . E6 .
+G run
+D6 . . . B5 . . . G5 . B5 . D6 . . .
+Am run
+C6 . A5 . C6 . E6 . A6 . . . G6 . E6 .
+F run
+F6 . . . A6 . . . G6 . F6 . C6 . . .
+Dm run
+D6 . F6 . A6 . . . F6 . D6 . A5 . . .
+C rise
+G5 . . . . . . . E6 . . . G6 . . .
+# scene 5, the city
+F lift
+C6 . A5 . F5 . A5 . C6 . . . D6 . C6 .
+C lift
+G5 . . . C6 . . . E6 . . . D6 . C6 .
+Dm lift
+D6 . A5 . F5 . A5 . D6 . . . E6 . D6 .
+Bb lift
+A#5 . . . D6 . . . F6 . . . E6 . D6 .
+F lift
+C6 . A5 . C6 . F6 . A6 . . . G6 . F6 .
+C lift
+E6 . . . G6 . . . E6 . . . C6 . . .
+Dm lift
+F6 . E6 . D6 . A5 . D6 . . . F6 . . .
+Bb lift
+D6 . . . . . F6 . D6 . . . A#5 . . .
+Bb lift
+F6 . F6 . D6 . F6 . A#6 . . . A6 . F6 .
+C lift
+G6 . G6 . E6 . G6 . C7 . . . A#6 . G6 .
+Am lift
+A6 . . . E6 . . . C6 . E6 . A6 . . .
+Dm lift
+A6 . G6 . F6 . . . D6 . F6 . A5 . . .
+Bb lift
+D6 . F6 . A#6 . . . F6 . D6 . A#5 . . .
+C lift
+E6 . G6 . C7 . . . G6 . E6 . C6 . . .
+F lift
+C6 . A5 . C6 . F6 . A6 . . . G6 . F6 .
+C lift
+E6 . . . G6 . . . E6 . . . C6 . . .
+Bb lift
+D6 . F6 . D6 . A#5 . F5 . A#5 . D6 . F6 .
+C last
+E6 . . . . . G6 . . . . . . . . .
+# scene 6, the lake again
+F calm
+A5 . . . . . F5 . . . . . C6 . . .
+C calm
+G5 . . . . . E5 . . . . . G5 . . .
+Dm calm
+F5 . . . . . A5 . . . . . D6 . . .
+Bb calm
+D6 . . . . . C6 . . . . . A#5 . . .
+F half
+C6 . . . . . A5 . . . F5 . A5 . C6 .
+C half
+E6 . . . . . D6 . . . C6 . . . G5 .
+Bb half
+D6 . . . . . F6 . . . . . D6 . . .
+C half
+C6 . . . . . . . . . . . E6 . . .
+Dm half
+D5 . . . . . A5 . . . . . G5 . F5 .
+Bb half
+F5 . . . . . D5 . . . . . . . C5 .
+F half
+C5 . . . . . A5 . . . . . C6 . A5 .
+C half
+G5 . . . . . E5 . . . G5 . C6 . E6 .
+Bb calm
+F6 . . . . . D6 . . . A#5 . D6 . . .
+C calm
+E6 . . . . . C6 . . . G5 . C6 . . .
+F moon
+A5 . . . . . . . C6 . . . . . . .
+F end
+F5 . . . . . . . . . . . . . . .
