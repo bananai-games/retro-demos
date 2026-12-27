@@ -6,4 +6,4 @@ Small demos for old consoles, one folder each, made with Claude.
 - `mastersystem/` - 1986, a plain cartridge. On YouTube, scheduled for
   midnight of 2026-12-27: https://youtu.be/TQdEDW8fGnc
 - `nes/` - 1983, an MMC3 cartridge.
-- `megadrive/` - 1988, a trial scene of 22 seconds.
+- `megadrive/` - 1988, a cartridge of 1.6 MB: six scenes, 2:29.

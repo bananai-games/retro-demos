@@ -29,8 +29,8 @@ class Console:
         return Image.fromarray(r.astype('uint8'))
     def ram(s, at, n=2): b = C.string_at(s.L.retro_get_memory_data(2), 65536); v = b[at:at+n]; return int.from_bytes(v, 'little')
 if __name__ == '__main__':
-    c = Console('build/scene.bin'); every = sys.argv[1] == 'all'; want = [] if every else [int(a) for a in sys.argv[1:]]; last = int(sys.argv[2]) if every else max(want); os.makedirs('build/f', exist_ok=True); got = []; slow = []; was = 0
-    import re, subprocess; sym = {l.split()[-1]: int(l.split()[0], 16) for l in subprocess.run(['../tools/sgdk/bin/nm.exe', 'build/scene.elf'], capture_output=True, text=True).stdout.splitlines() if len(l.split()) == 3}; at = sym['late'] & 0xffff
+    c = Console('build/demo.bin'); every = sys.argv[1] == 'all'; want = [] if every else [int(a) for a in sys.argv[1:]]; last = int(sys.argv[2]) if every else max(want); os.makedirs('build/f', exist_ok=True); got = []; slow = []; was = 0
+    import re, subprocess; sym = {l.split()[-1]: int(l.split()[0], 16) for l in subprocess.run(['../tools/sgdk/bin/nm.exe', 'build/demo.elf'], capture_output=True, text=True).stdout.splitlines() if len(l.split()) == 3}; at = sym['late'] & 0xffff
     for n in range(1, last+1):
         c.run(); v = c.ram(at)
         if v != was: slow.append(n); was = v
