@@ -10,6 +10,7 @@ void sea(void); void solids(void); void city(void); void finale(void);
 static void scene(void (*f)(void), u8 a, u8 b, u8 k) { start = BAR(a); end = BAR(b); if (start >= BAR(FROM)) { bank(k); f(); } }
 void music_at(u8 bar);
 /* No module in the slot: say so, and begin again. */
+void again(void);                      /* from the reset, with one kilobyte */
 static void alone(void) {
 	u8 i; letters(1, 0, 0xF1); at(0x800 + 255 * 8); fill(0, 8); at(0x2800 + 255 * 8); fill(0x11, 8);
 	at(0); fill(0, 0x7F8); at(0x1000); fill(0, 0x7F8); at(0x1800); fill(255, 768); at(0x1B00); VD = 208;
@@ -24,10 +25,17 @@ void main(void) {
 		music_start(); if (FROM) { music_at(FROM); clock = BAR(FROM); if (FROM > 23) more_ram(); }
 		(void)VC;
 		scene(tunnel, 0, 12, 0); scene(ball, 12, 24, 2);
-		if (!ay && !more_ram()) { alone(); continue; }
+		if (
+#ifndef BARE                                    /* -DBARE: as if the slot were empty */
+			!ay && !more_ram()
+#else
+			1
+#endif
+			) { alone(); continue; }
 		scene(sea, 24, 36, 3); scene(solids, 36, 48, 4);
 #ifdef ALL
 		scene(city, 48, 60, 5); scene(finale, 60, 80, 6);
+		again();
 #endif
 	}
 }

@@ -34,19 +34,19 @@ def paint():
             g = glyph(ch); ox = x+3+(0 if vertical else i*12); oy = y+4+(i*18 if vertical else 1)
             for yy in range(7):
                 for xx in range(5):
-                    if g[yy] >> (7-xx) & 1: r(ox+xx*2, oy+yy*2, 2, 2, col)
+                    if g[yy] >> (6-xx) & 1: r(ox+xx*2, oy+yy*2, 2, 2, col)
         signs[name] = (x//8, y//8, w//8, h//8)
     sign('axo', 24, 48, 'AXO', 9, True, 13); sign('ban', 104, 120, 'BANANAI', 7, False, 5) if 0 else sign('ban', 88, 120, 'BANANAI', 7, False, 5)
     sign('arcade', 176, 96, '1982', 11, False, 8) if 0 else sign('arcade', 224, 40, 'NEON', 3, True, 2)
     # a quay, with lamps
     r(0, 146, 256, 6, 1); r(0, 146, 256, 1, 14)
-    for x in range(12, 256, 48): r(x, 128, 2, 18, 14); r(x-2, 126, 6, 3, 11)
+    for x in (12, 60, 196, 244): r(x, 128, 2, 18, 14); r(x-2, 126, 6, 3, 11)
     # a wide umbrella over the one who watches
     ax = 112
     r(ax+40, 58, 2, 52, 14); d.pieslice([ax+8, 50, ax+72, 94], 180, 360, fill=8)
     for i in range(4): d.pieslice([ax+8+i*16, 68, ax+24+i*16, 78], 180, 360, fill=1 if 0 else 6)
     a = np.array(im); gl = np.zeros((H, 256, 3)); y, x = np.mgrid[0:H, 0:256]
-    st = PAL[[1, 4, 4, 13, 13]]; f = np.clip((y-8)/118, 0, 1)*3.4; k = np.minimum(f.astype(int), 3); f = (f-k)[..., None]
+    st = PAL[[1, 4, 13, 9, 9]]; f = np.clip((y-4)/84, 0, 1)*2.55; k = np.minimum(f.astype(int), 3); f = (f-k)[..., None]
     gl = st[k]*(1-f)+st[k+1]*f; rgb = np.where((a == 0)[..., None], gl, PAL[a])
     sky = (a == 0)
     ay = 112-38-PAD+1
@@ -55,7 +55,11 @@ def paint():
     p2, c2 = p2.T, c2.T
     for yy in range(40):
         for xx in range(6):
-            if p2[yy+PAD, xx]: pat[y0+yy, 14+xx+2-2] = p2[yy+PAD, xx]; col[y0+yy, 14+xx] = c2[yy+PAD, xx]; 
+            if p2[yy+PAD, xx]:
+                q = c2[yy+PAD, xx]; b = p2[yy+PAD, xx]; line = [(q >> 4 if b >> (7-k) & 1 else q & 15) for k in range(8)]
+                outside = all(o2[yy+PAD, :xx*8+k+1].max() == 0 or o2[yy+PAD, xx*8+k:].max() == 0 for k in range(8) if line[k] == 1)
+                if outside: q = (4 if q >> 4 == 1 else q >> 4) << 4 | (4 if q & 15 == 1 else q & 15)
+                c2[yy+PAD, xx] = q; pat[y0+yy, 14+xx+2-2] = p2[yy+PAD, xx]; col[y0+yy, 14+xx] = c2[yy+PAD, xx]; 
     bits = ((pat[..., None] >> np.arange(7, -1, -1)) & 1).astype(bool); view = np.where(bits[..., None], PAL[col >> 4][:, :, None], PAL[col & 15][:, :, None]).reshape(H, 256, 3)
     s8 = sky.reshape(H, 32, 8).all(2); t = s8 & ((col & 15) == 1); col[t] &= 0xF0          # black sky is see-through: lightning is one register
     t = s8 & ((col >> 4) == 1); col[t] &= 0x0F

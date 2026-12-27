@@ -243,11 +243,12 @@ void solids(void) {
 	for (i = 0; i < 24; i++) { s[0] = 32 + i * 6; s[1] = rnd(); s[2] = 27 << 2; s[3] = i & 1 ? 15 : i & 2 ? 7 : 5; s += 4; }
 	*s = 208; page = 1; base = 0x1C00; reg(2, 6); poll();
 	for (;;) {
-		u8 k, size; u16 in;
+		u8 k, size; u16 in, leave;
 		left = end - clock; if (left > 60000 || left < 8) break;
-		t = clock - start; k = t >> 9; in = t & 511;
+		t = clock - start; /* five bars, four, three */
+		if (t < 640) { k = 0; in = t; leave = 640 - t; } else if (t < 1152) { k = 1; in = t - 640; leave = 1152 - t; } else { k = 2; in = t - 1152; leave = left; }
 		if (k != kind) { kind = k; colours(k); for (i = 0; i < 2; i++) { base = i ? 0x1C00 : 0x1800; text(22, 4, name[k], 120, 255); } base = page ? 0x1C00 : 0x1800; }
-		size = in < 56 ? 6 + in : in > 455 ? (511 - in) + 6 : 62; if (size > 62) size = 62;
+		size = in < 56 ? 6 + in : leave < 56 ? leave + 6 : 62; if (k == 2 && size > 54) size = 54;
 		set = page;
 		clear(); poll(); turnto(t, (t >> 1) + (t >> 2), t >> 2); poll(); draw(V[k], F[k], size);
 		{ u8 x0 = nx0 >> 3, x1 = nx1 >> 3, y0 = ny0 >> 3, y1 = ny1 >> 3, w; /* only where it is, or was in this screen */

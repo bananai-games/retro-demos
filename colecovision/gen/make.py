@@ -1,7 +1,7 @@
 """Everything the cartridge carries. python -I gen/make.py [part ...]"""
 import sys, os; sys.path.insert(0, os.path.join(os.getcwd(), 'gen'))
 from common import *
-import live
+import live, city
 RAMP = [1,1,4,5,7,15,7,5,4,1,1,13,9,15,9,13]
 KINDS, MAPS = 14, 16
 W, H = 32, 24
@@ -152,8 +152,17 @@ def ball():
     by = (pat.reshape(40, 32, 8)*(1 << np.arange(7, -1, -1))).sum(2)
     o.c('floor_pat', cells(by)); o.c('floor_z', depth); o.close()
 
+ABC = {'B': ['###.', '#..#', '###.', '#..#', '###.'], 'A': ['.##.', '#..#', '####', '#..#', '#..#'], 'N': ['#..#', '##.#', '#.##', '#..#', '#..#'], 'I': ['#', '#', '#', '#', '#']}
+LINES = ['SIX SCENES, ONE SONG', 'AND ONE AXOLOTL', 'CODE, PICTURES AND MUSIC', 'MADE WITH CLAUDE', 'PLAY FREE AT', 'BANANAI.GAMES', 'A 1982 CONSOLE', 'STILL HAS A FEW TRICKS']
+def finale():
+    o = Out('bank6'); words(o, 'fin', LINES, spare2)
+    for c, L in ABC.items(): o.c('letter_'+c, segments([r.replace('.', ' ') for r in L], lambda n: spare2(n if n < 0 else n*2 % 15)))
+    b = [quant(bubble(p*16/15), [1, 11, 15]) for p in range(15)]; o.c('fin_pat', [x[0] for x in b]); o.c('fin_col', [x[1] for x in b])
+    p, c = live.level_tiles([1, 4, 5, 13, 9, 11]); o.c('plasma_pat', p); o.c('plasma_col', c)
+    o.c('plasma_tri', [min(14, abs(((i+128) % 256)-128)*15//128) for i in range(256)]); o.close()
+
 if __name__ == '__main__':
-    common(); tunnel(); ball(); live.sea(words, spare2); live.solids()
-    for f in ('city', 'finale'):
+    common(); tunnel(); ball(); live.sea(words, spare2); live.solids(); city.city()
+    for f in ('finale',):
         if f in globals(): globals()[f]()
     header()

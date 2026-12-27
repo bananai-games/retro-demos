@@ -6,7 +6,7 @@ cd "$(dirname "$0")"; B="/c/Program Files/SDCC/bin"; PATH="$B:$PATH"; mkdir -p b
 [ -n "$ART" ] && python -I gen/song.py && python -I gen/make.py
 "$B/sdasz80" -o build/crt0.rel src/crt0.s
 "$B/sdasz80" -o build/voxel.rel src/voxel.s
-O="-mz80 --opt-code-speed --max-allocs-per-node 4000 -DFROM=${FROM:-0} $DEF"
+O="-mz80 --opt-code-speed --max-allocs-per-node 4000 -DFROM=${FROM:-0} -DALL $DEF"
 pids=""; rels=""; segs=""
 for f in src/*.c; do n=$(basename $f .c)
 	case $n in sea) s='--codeseg BANK3 --constseg BANK3';; solids) s='--codeseg BANK4 --constseg BANK4';; city) s='--codeseg BANK5 --constseg BANK5';; finale) s='--codeseg BANK6 --constseg BANK6';; bank*) s="--codeseg BANK${n#bank} --constseg BANK${n#bank}"; segs="$segs -Wl-b_BANK${n#bank}=0x${n#bank}C000";; *) s="";; esac

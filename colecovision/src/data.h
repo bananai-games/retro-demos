@@ -56,3 +56,37 @@ extern const unsigned char persp[256];
 extern const int rec[128];
 extern const unsigned char tone[96];
 extern const unsigned char masks[16];
+extern const unsigned char city_pat[4864];
+extern const unsigned char city_col[4864];
+extern const unsigned char city_win[90];
+#define WINDOWS 45
+extern const unsigned char city_signs[12];
+extern const unsigned char city_wet[256];
+extern const unsigned char city_off[16];
+extern const unsigned char fin_font[224];
+#define FIN_CHARS 28
+extern const unsigned char fin_0[20];
+#define FIN_0_N 20
+extern const unsigned char fin_1[15];
+#define FIN_1_N 15
+extern const unsigned char fin_2[24];
+#define FIN_2_N 24
+extern const unsigned char fin_3[16];
+#define FIN_3_N 16
+extern const unsigned char fin_4[12];
+#define FIN_4_N 12
+extern const unsigned char fin_5[13];
+#define FIN_5_N 13
+extern const unsigned char fin_6[14];
+#define FIN_6_N 14
+extern const unsigned char fin_7[22];
+#define FIN_7_N 22
+extern const unsigned char letter_B[47];
+extern const unsigned char letter_A[51];
+extern const unsigned char letter_N[55];
+extern const unsigned char letter_I[31];
+extern const unsigned char fin_pat[120];
+extern const unsigned char fin_col[120];
+extern const unsigned char plasma_pat[64];
+extern const unsigned char plasma_col[16];
+extern const unsigned char plasma_tri[256];

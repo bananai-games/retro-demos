@@ -32,12 +32,12 @@ static void draw(u8 col, u8 y) {
 			at(((u16)(r >> 3) << 11) + ((u16)tile(c, r, set) << 3)); g_len = n << 3; strip();
 			r += n; left -= n;
 		}
-		if (!(c & 3)) poll();
+		if (c & 1) poll();
 	}
 	/* the names: nothing where it was two frames ago, then where it is */
 	{ u8 oc = oldc[page], or = oldr[page], i;
 	for (i = 0; i < 11; i++) { r = or + i; if (r < 20) { at(base + ((u16)r << 5) + oc); if (r < 19) { for (c = 0; c < 11; c++) VD = 255; } else { u8 t = oc; for (c = 0; c < 11; c++) VD = t++; } } }
-	oldc[page] = col; oldr[page] = r0;
+	poll(); oldc[page] = col; oldr[page] = r0;
 	for (i = 0; i < 11; i++) { r = r0 + i; if (r < 20) { u8 t = tile(0, r, set), st = r < 16 ? 8 : 4; at(base + ((u16)r << 5) + col); for (c = 0; c < 11; c++) { VD = t; t += st; } } } }
 }
 static u16 l_at; static u8 l_c;
@@ -63,7 +63,7 @@ static void lines(u8 z) {                /* the floor runs: a line at a time, it
 		u8 c = (u8)(floor_z[i] + z) & 32 ? 0xD1 : 0x1D; if (i < 6) c = c == 0xD1 ? 0x41 : 0x14; else if (i < 14) c = c == 0xD1 ? 0x51 : 0x15;
 		if (((u8 *)work)[i] == c) continue; work[i] = c;
 		l_at = 0x7000 + ((u16)(i >> 3) << 8) + (i & 7); l_c = c; line();
-		if (!(i & 7)) poll();
+		if (!(i & 3)) poll();
 	}
 }
 void ball(void) {
@@ -88,7 +88,7 @@ void ball(void) {
 		x8 += vx; if (x8 > 164 << 4) { x8 = 164 << 4; vx = -vx; } if (x8 < 6 << 4) { x8 = 6 << 4; vx = -vx; }
 		i = x8 >> 4; draw(i >> 3, y);
 		lines(z += 5);
-		sh = i + 10; s = spr; for (y = y; s < spr + 16; s += 4) { s[0] = 158; s[1] = sh; sh += 16; }
+		poll(); sh = i + 10; s = spr; for (; s < spr + 16; s += 4) { s[0] = 158; s[1] = sh; sh += 16; }
 		{ u8 hop = (t & 63) < 24 ? 0 : (t & 63) - 24; hop = hop > 20 ? 40 - hop : hop; if (hop > 60) hop = 0; hop = y - 14 - (hop >> 2);
 		for (; s < spr + 28; s += 4) { s[0] = hop; s[1] = i + 32; } }
 		for (i = 0; i < 16; i++) { s[1] -= 1 + (i & 3); s += 4; }

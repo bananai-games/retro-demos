@@ -16,8 +16,12 @@
 	jp nmi			; 8021
 none:	reti
 nmi:	retn
-start:	di
+start:
+_again::
+	di
 	im 1
+	xor a			; the console's own kilobyte
+	out (0x53), a
 	ld sp, #0x7400
 	ld hl, #0x7000		; the whole kilobyte to nothing
 	ld de, #0x7001
