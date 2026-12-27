@@ -1,0 +1,30 @@
+# 14 bars, 6 television frames a sixteenth (150 beats a minute). A bar is four lines:
+# chord and styles, the lead (a note, or a dot that holds, a dash that stops), then the next bar.
+Dm calm
+D5 . . . . . A5 . . . . . G5 . F5 .
+Bb calm
+F5 . . . . . D5 . . . . . . . C5 .
+F calm
+C5 . . . . . A5 . . . . . C6 . A5 .
+C calm
+G5 . . . . . E5 . . . . . G5 . E5 .
+Dm calm
+D6 . . . . . A5 . . . F5 . A5 . D6 .
+A rise
+C#6 . . . . . . . . . . . E6 . C#6 A5
+Dm run
+D6 . - D6 . - C6 . D6 . F6 . D6 . A5 .
+Dm run
+D6 . - D6 . - C6 . A5 . G5 . A5 . F5 .
+Bb run
+D6 . - D6 . - F6 . D6 . A#5 . D6 . F6 .
+C run
+E6 . - E6 . - G6 . E6 . C6 . E6 . G6 .
+Dm run
+A6 . . F6 . . D6 . F6 . A6 . F6 . D6 .
+F run
+C6 . . A5 . . F5 . A5 . C6 . D6 . F6 .
+Gm run
+G6 . . F6 . . D6 . A#5 . D6 . G6 . A#6 .
+A last
+A6 . . . . . E6 . C#6 . A5 . . . . .
