@@ -1,0 +1,46 @@
+# The song: 90 bars, 7 television frames a sixteenth (128 beats a minute).
+# part <name> <style> <instrument of the lead> : chords, one a bar
+# lead lines: four bars, a note or a dot a sixteenth. "echo" follows by itself.
+part 0 pad - : Dm Bb F C
+part 0 light 12 : Dm Bb F C
+lead . . . . A5 . . . . . . . F5 . . .|. . . . D5 . . . . . F5 . . . . .|. . . . C5 . . . . . F5 . A5 . . .|G5 . . . . . E5 . . . . . . . . .
+part 0 full 10 : Dm Bb F C
+lead D5 . . F5 . . A5 . G5 . F5 . A5 . . .|D5 . . F5 . . A#5 . A5 . F5 . D5 . . .|C5 . . F5 . . A5 . G5 . F5 . C6 . . .|G5 . . E5 . . C5 . D5 . E5 . G5 . . .
+part 0 full 10 : Dm Bb F C
+lead D6 . . C6 . . A5 . F5 . A5 . D6 . . .|A#5 . . A5 . . F5 . D5 . F5 . A#5 . . .|A5 . . C6 . . F6 . E6 . D6 . C6 . . .|G5 . C6 . E6 . . . D6 . C6 . E6 . . .
+part 1 drive 7 : F G Am Am
+lead A5 . . A5 . A5 . . C6 . A5 . F5 . . .|B5 . . B5 . B5 . . D6 . B5 . G5 . . .|C6 . . B5 . . A5 . E5 . . . A5 . . .|C6 . B5 . A5 . E5 . G5 . A5 . . . . .
+part 1 drive 7 : F G C C
+lead A5 . . A5 . A5 . . C6 . A5 . F5 . . .|B5 . . B5 . B5 . . D6 . B5 . G5 . . .|E6 . . D6 . . C6 . G5 . . . C6 . . .|E6 . D6 . C6 . G5 . E5 . G5 . C6 . . .
+part 1 drive 7 : F G Am G
+lead F6 . E6 . C6 . A5 . C6 . . . A5 . C6 .|G6 . F6 . D6 . B5 . D6 . . . B5 . D6 .|E6 . . C6 . . A5 . C6 . E6 . A6 . . .|G6 . . . D6 . . . B5 . . . D6 . . .
+part 2 motor - : Em Em C D
+part 2 motor 15 : Em C G D
+lead E5 . . . G5 . . . B5 . . . A5 . G5 .|E5 . . . . . . . C5 . E5 . G5 . . .|D5 . . . G5 . . . B5 . . . D6 . B5 .|A5 . . . . . . . F#5 . A5 . . . . .
+part 2 motor 15 : Em C G D
+lead B5 . . E6 . . B5 . G5 . B5 . E6 . . .|C6 . . E6 . . C6 . G5 . C6 . E6 . . .|D6 . . G6 . . D6 . B5 . D6 . G6 . . .|F#6 . . E6 . . D6 . A5 . D6 . F#6 . . .
+part 2 motor 15 : C D Em Em
+lead G6 . E6 . C6 . E6 . G6 . . . E6 . . .|F#6 . D6 . A5 . D6 . F#6 . . . D6 . . .|E6 . . . B5 . . . G5 . . . B5 . . .|E6 . . . . . . . . . . . . . . .
+part 3 float 4 : Am7 Fm7 Am7 Fm7
+lead E5 . . . . . . . G5 . . . . . . .|D#5 . . . . . . . G#5 . . . . . . .|C6 . . . . . B5 . G5 . . . E5 . . .|C6 . . . . . A#5 . G#5 . . . . . . .
+part 3 float 4 : Cm7 Ab Fm7 G
+lead G5 . . . . . D#5 . . . . . C5 . . .|D#5 . . . . . G#5 . . . . . C6 . . .|A#5 . . . G#5 . . . F5 . . . G#5 . . .|G5 . . . B5 . . . D6 . . . . . . .
+part 3 funk 11 : Dm Dm Gm A
+lead D6 . . D6 . . C6 . A5 . C6 . D6 . . .|. . A5 . C6 . D6 . F6 . D6 . C6 . A5 .|A#5 . . A#5 . . D6 . G5 . A#5 . D6 . . .|C#6 . . A5 . . E5 . A5 . C#6 . E6 . . .
+part 3 funk 11 : Dm Dm Gm A
+lead D6 . F6 . D6 . C6 . A5 . . . D6 . . .|F6 . . D6 . . C6 . A5 . C6 . D6 . . .|G6 . . F6 . . D6 . A#5 . D6 . G6 . . .|A6 . . G6 . . E6 . C#6 . E6 . A6 . . .
+part 4 bounce - : C Am F G
+part 4 bounce 12 : C Am F G
+lead G5 . E5 . G5 . . . C6 . . . G5 . . .|A5 . E5 . A5 . . . C6 . . . A5 . . .|A5 . F5 . A5 . . . C6 . A5 . F5 . . .|G5 . D5 . G5 . . . B5 . A5 . G5 . . .
+part 4 bounce 12 : C Am Dm G
+lead E6 . C6 . E6 . . . G6 . . . E6 . . .|C6 . A5 . C6 . . . E6 . . . C6 . . .|D6 . A5 . D6 . F6 . E6 . D6 . A5 . . .|B5 . D6 . G6 . . . F6 . E6 . D6 . . .
+part 5 full 10 : F G Em Am
+lead A5 . . C6 . . F6 . E6 . . . C6 . . .|B5 . . D6 . . G6 . F6 . . . D6 . . .|G5 . . B5 . . E6 . D6 . . . B5 . . .|C6 . . . . . B5 . A5 . . . . . . .
+part 5 full 10 : Dm G C C
+lead F5 . . A5 . . D6 . C6 . . . A5 . . .|B5 . . D6 . . F6 . E6 . . . D6 . . .|E6 . . . . . D6 . C6 . . . G5 . . .|C6 . . . . . . . E5 . G5 . C6 . E6 .
+part 5 drive 7 : F G Em Am
+lead F6 . . E6 . . C6 . A5 . C6 . F6 . . .|G6 . . F6 . . D6 . B5 . D6 . G6 . . .|E6 . . D6 . . B5 . G5 . B5 . E6 . . .|A6 . . G6 . . E6 . C6 . E6 . A6 . . .
+part 5 drive 7 : Dm G C C
+lead A6 . . F6 . . D6 . F6 . A6 . F6 . . .|G6 . . F6 . . D6 . B5 . D6 . F6 . . .|E6 . . C6 . . G5 . C6 . E6 . G6 . . .|C6 . . . G5 . . . E5 . . . G5 . . .
+part 5 last 12 : C C
+lead C6 . . . . . . . . . . . . . . .|. . . . . . . . . . . . . . . .
