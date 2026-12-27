@@ -88,7 +88,7 @@ void turning(void) {
 	for (i = 0; i < 32; i++) memcpy(CODE + (u16)i * CELL, cell, CELL); CODE[32 * CELL] = 0xC9;
 	SLOT1 = ZOOM0_B; bank(ZOOM1_B); ready = 0; shown = 1; vsync(); show(0); hook = in_blank;
 	while (LEFT > 4 && LEFT < 60000) {
-		now = clock - start; a = (now >> 1) + (SIN(now) >> 1); z = 150 + (SIN((now >> 1) + 200) >> 1) + (SIN(now * 2) >> 3);
+		now = clock - start; a = (now >> 1) + (SIN(now) >> 1); z = 190 + (SIN((now >> 1) + 200) >> 2) + (SIN(now * 2) >> 3);
 		s = ((int)SIN(a) * z) >> 7 ; c = ((int)SIN(a + 64) * z) >> 7; du = c; dv = s;           /* 8.8, under one a dot */
 		if (du > 255) du = 255; if (du < -255) du = -255; if (dv > 255) dv = 255; if (dv < -255) dv = -255;
 		z_du = du < 0 ? -du : du; z_dv = dv < 0 ? -dv : dv; z_iu = du < 0 ? 0x2D : 0x2C; z_iv = dv < 0 ? 0x25 : 0x24; steps();
