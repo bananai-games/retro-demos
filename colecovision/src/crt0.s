@@ -1,6 +1,6 @@
 ; The cartridge: starts at once (55 AA), and asks nothing of the console's BIOS.
 	.module crt0
-	.globl _main
+	.globl _main, _work
 	.area _HEADER (ABS)
 	.org 0x8000
 	.db 0x55, 0xAA
@@ -29,11 +29,5 @@ start:	di
 1$:	jr 1$
 	.area _CODE
 	.area _RODATA
-	.area _INITIALIZER
-	.area _HOME
-	.area _GSINIT
-	.area _GSFINAL
 	.area _DATA
-	.area _INITIALIZED
-	.area _BSS
-	.area _HEAP
+_work::	.ds 128
