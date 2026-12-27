@@ -1,0 +1,26 @@
+# 12 bars, 7 television frames a sixteenth (128 beats a minute), two lines a bar:
+# chord and style, then the lead (a note, a dot that holds, a dash that stops).
+Dm ride
+D5 . . F5 . . A5 . G5 . F5 . D5 . . .
+Bb ride
+D5 . . F5 . . A#5 . A5 . F5 . D5 . F5 .
+F ride
+C5 . . F5 . . A5 . C6 . A5 . F5 . A5 .
+C ride
+G5 . . E5 . . C5 . D5 . E5 . G5 . . .
+Gm dark
+G5 . . . . . . . A#5 . . . A5 . G5 .
+A rise
+E5 . . . . . . . C#5 . . . E5 . A5 .
+Dm storm
+D6 . D6 . C6 . D6 . F6 . . . D6 . A5 .
+Bb storm
+A#5 . D6 . F6 . D6 . A#5 . . . D6 . F6 .
+C storm
+E6 . E6 . D6 . E6 . G6 . . . E6 . C6 .
+A storm
+C#6 . . . E6 . . . A6 . . . G6 . E6 .
+Bb storm
+F6 . . D6 . . A#5 . D6 . F6 . G6 . F6 .
+Dm last
+D6 . . . . . . . . . . . . . . .
