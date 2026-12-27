@@ -36,7 +36,7 @@ and Blender 5.3 for the film. `build/scene.bin` is the cartridge.
 
 - Nothing copies `.data`: a variable with a value at its declaration starts at zero.
 - `a5` belongs to the sky's interrupt (`-ffixed-a5`): saving a register at every
-  line cost a fifth of the machine.
+  line cost some 15 lines of time a picture.
 - With columns that rise on their own, the strip at the left edge takes column 19
   of both planes, one AND the other. Both edges of the wave rest at 160 and the
   sky stands at 160, so the strip is right.
