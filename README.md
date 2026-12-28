@@ -7,3 +7,4 @@ Small demos for old consoles, one folder each, made with Claude.
   midnight of 2026-12-27: https://youtu.be/TQdEDW8fGnc
 - `nes/` - 1983, an MMC3 cartridge.
 - `megadrive/` - 1988, a cartridge of 1.6 MB: six scenes, 2:29.
+- `supernes/` - 1990, a cartridge of 2 MB with a Super FX 2: six scenes, 2:33.
