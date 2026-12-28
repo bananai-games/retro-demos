@@ -13,6 +13,58 @@ Small demos for old consoles, one folder each, made with Claude.
 
 The films are on YouTube and not in this repository.
 
+## Screenshots
+
+Click a picture to watch its film.
+
+### ColecoVision
+
+<p>
+  <a href="https://youtu.be/ABY9_9glLlg"><img src="screenshots/colecovision-1.png" width="32%" alt="ColecoVision: The tunnel, in one kilobyte of memory"></a>
+  <a href="https://youtu.be/ABY9_9glLlg"><img src="screenshots/colecovision-2.png" width="32%" alt="ColecoVision: The ball over the chequered floor"></a>
+  <a href="https://youtu.be/ABY9_9glLlg"><img src="screenshots/colecovision-3.png" width="32%" alt="ColecoVision: The city in the rain"></a>
+</p>
+
+### Master System
+
+<p>
+  <a href="https://youtu.be/TQdEDW8fGnc"><img src="screenshots/mastersystem-1.png" width="32%" alt="Master System: Surfing at sunset"></a>
+  <a href="https://youtu.be/TQdEDW8fGnc"><img src="screenshots/mastersystem-2.png" width="32%" alt="Master System: The road by night"></a>
+  <a href="https://youtu.be/TQdEDW8fGnc"><img src="screenshots/mastersystem-3.png" width="32%" alt="Master System: The axolotl in 3D"></a>
+</p>
+
+### NES
+
+<p>
+  <a href="https://youtu.be/e9Boo_KM_C8"><img src="screenshots/nes-1.png" width="32%" alt="NES: The giant's chase"></a>
+  <a href="https://youtu.be/e9Boo_KM_C8"><img src="screenshots/nes-2.png" width="32%" alt="NES: Down its throat"></a>
+  <a href="https://youtu.be/e9Boo_KM_C8"><img src="screenshots/nes-3.png" width="32%" alt="NES: The city"></a>
+</p>
+
+### Mega Drive
+
+<p>
+  <a href="https://youtu.be/6-w_2xFLDwM"><img src="screenshots/megadrive-1.png" width="32%" alt="Mega Drive: The wave"></a>
+  <a href="https://youtu.be/6-w_2xFLDwM"><img src="screenshots/megadrive-2.png" width="32%" alt="Mega Drive: The whirlpool"></a>
+  <a href="https://youtu.be/6-w_2xFLDwM"><img src="screenshots/megadrive-3.png" width="32%" alt="Mega Drive: The 3D solids"></a>
+</p>
+
+### Super Nintendo
+
+<p>
+  <a href="https://youtu.be/hnJHk5ky__c"><img src="screenshots/supernes-1.png" width="32%" alt="Super Nintendo: Over the islands"></a>
+  <a href="https://youtu.be/hnJHk5ky__c"><img src="screenshots/supernes-2.png" width="32%" alt="Super Nintendo: The valley"></a>
+  <a href="https://youtu.be/hnJHk5ky__c"><img src="screenshots/supernes-3.png" width="32%" alt="Super Nintendo: The 3D solids"></a>
+</p>
+
+### PlayStation
+
+<p>
+  <a href="https://youtu.be/G1fJQgicUWI"><img src="screenshots/playstation-1.png" width="32%" alt="PlayStation: The sign on wet ground"></a>
+  <a href="https://youtu.be/G1fJQgicUWI"><img src="screenshots/playstation-2.png" width="32%" alt="PlayStation: Over the sea"></a>
+  <a href="https://youtu.be/G1fJQgicUWI"><img src="screenshots/playstation-3.png" width="32%" alt="PlayStation: The slide"></a>
+</p>
+
 ## Licences
 
 - **Code** (every program and script): MIT, see `LICENSE`.
@@ -20,7 +72,7 @@ The films are on YouTube and not in this repository.
   source file holds it as data): Creative Commons Attribution 4.0, see `LICENSE-ASSETS`. Credit
   "Bananai, bananai.games". The characters are excepted, see below.
 - **The characters of Axo Neon** (the axolotls, the animals, the anglerfish and the giants): all rights reserved. Neither
-  licence covers them, in any form: pictures, models, animations, or the same content held as data or drawn by a
+  licence covers them, in any form: pictures, screenshots, models, animations, or the same content held as data or drawn by a
   program. You may build and run the demos as they are; to publish something of your own made from them, put your own
   characters in their place.
 
