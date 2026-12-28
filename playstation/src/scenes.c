@@ -20,7 +20,7 @@ static void sky(int n, const int16_t *e, const uint32_t *c)
 	}
 	layer(MAIN);
 }
-static void stars(int n, int t) { layer(BACK); for (int i = 0; i < n; i++) { int k = 60 + (SIN(t * 30 + hash(i) * 7) >> 6), s = 3 + hash(i + 99) % 6; flat((hash(i * 3) * 340 >> 12) - 10, hash(i * 3 + 1) * 150 >> 12, s, s, T_STAR, k * 0x10101, 2, 40); } layer(MAIN); }
+static void stars(int n, int t) { layer(BACK); for (int i = 0; i < n; i++) { int k = 68 + (SIN(t * 30 + hash(i) * 7) >> 6), s = 3 + hash(i + 99) % 6; flat((hash(i * 3) * 340 >> 12) - 10, hash(i * 3 + 1) * 150 >> 12, s, s, T_STAR, k * 0x10101, 2, 40); } layer(MAIN); }
 /* a cloud, a sun: something flat in a far direction */
 static void afar(int x, int y, int z, int size, int t, uint32_t rgb, int blend) { eyes(eye); layer(BACK); far += 100000; sprite(x, y, z, size, t, rgb, blend); far -= 100000; layer(MAIN); }
 static void dancer(int kind, int x, int y, int z, int yaw, int t, int how)
@@ -28,6 +28,17 @@ static void dancer(int kind, int x, int y, int z, int yaw, int t, int how)
 	MATRIX w; Pose p; int h = hop(t), s = SIN(t * 1024 / BEAT), q = (t / (BEAT * 4)) & 1; turn(&w, 0, yaw + (s * 160 >> 12), s * 90 >> 12); int keep = sy; sx = sz = keep * (4096 + 260 - (h * 420 >> 12)) >> 12; sy = keep * (3860 + (h * 420 >> 12)) >> 12;
 	place(&w, x, y - (61 * sy >> 12) - (h * 26 >> 12), z); p.left = q ? 700 + (h * 500 >> 12) : s * 700 >> 12; p.right = q ? 700 + (h * 500 >> 12) : -s * 700 >> 12; p.swing = 0; p.legs = s * 260 >> 12; p.gills = h * 200 >> 12; p.tail = SIN(t * 2048 / BEAT) * 400 >> 12; axolotl(kind, &w, &p, how); sx = sy = sz = keep;
 }
+
+/* what is long and soft: an arm that stands on its thick end, a body that swims behind its head */
+static int wag, lean;
+static int half(int t, int speed) { return (SIN(t * speed) + 4096) >> 1; }
+static void curl(SVECTOR *v) { int s = v->vy + 267; if (s < 0) s = 0; v->vy = s; v->vx += (SIN(wag - s * 9) * (s * s >> 6) >> 17) + (lean * s * (s + 60) >> 16); v->vz += SIN(wag * 2 / 3 - s * 7) * s >> 15; }
+static void swim(SVECTOR *v) { int s = 219 - v->vx; v->vy -= 61; v->vz += SIN(s * 17 - wag) * s >> 14; }
+static void arm(int x, int y, int z, int side, int size, int t)
+{
+	MATRIX w; turn(&w, 0, side * -200, 2048); place(&w, x, y, z); wag = t; lean = side * 14; bend = curl; sx = sz = size * 7 >> 2; sy = size * 7 >> 3; figure(ARM, &w, 0); bend = 0; sx = sy = sz = UNIT;
+}
+static void eel(const MATRIX *w, int t, int jaw) { MATRIX r; figure(MORAY, w, jaw); turn(&r, 0, 1024, 0); wag = t; bend = swim; joint(EEL, w, 0, -4, 250, &r); bend = 0; }
 
 /* ---- 1: the sign on wet ground */
 void sign(int t)
@@ -76,17 +87,19 @@ void sea(int t)
 	afar(500, -330, 3600, 420, T_GLOW, RGB(255, 170, 90), 2); afar(500, -330, 3600, 170, T_SUN, RGB(128, 128, 128), 0);
 	fog(900, 2700, RGB(255, 200, 140)); light(0, 2400, -1700, 2600, RGB(255, 190, 130)); light(1, -1500, -3000, -2600, RGB(140, 130, 190)); light(2, 0, 3000, 0, RGB(20, 70, 90)); ambient(RGB(70, 60, 90));
 	int cell = 140; water(t, (x + 65536 * cell) / cell - 65536 - 10, z / cell, 22, 18, cell, RGB(10, 50, 110), RGB(50, 170, 170), RGB(230, 140, 60), x + 330, 30, z + 90);
-	for (int k = 0; k < 8; k++) { int iz = 1500 + k * 1900, side = k & 1 ? 1 : -1; if (iz > z - 300 && iz < z + 3100) isle(k & 1, (SIN(iz / 9 * 5) * 420 >> 12) + side * (640 + (hash(k) >> 4)), iz, t); }
+	for (int k = 0; k < 8; k++) { int iz = 1500 + k * 1900, side = k & 1 ? 1 : -1; if (iz > z - 300 && iz < z + 2650) isle(k & 1, (SIN(iz / 9 * 5) * 420 >> 12) + side * (640 + (hash(k) >> 4)), iz, t); }
 	/* the one who rides the ring, in front */
 	int rz = z + 400 + (SIN(t * 9) * 60 >> 12), rx = (SIN((rz / 9) * 5) * 420 >> 12) + (SIN(t * 16) * 90 >> 12), ry = -wave(rx, rz, t) - 12, in = 4096 - ease(t, 60, 220); rz += in >> 2; MATRIX w; turn(&w, (wave(rx, rz + 60, t) - wave(rx, rz - 60, t)) * 8, 2048 + (COS(t * 16) * 500 >> 12), COS(t * 16) * -160 >> 12); place(&w, rx, ry, rz); solid(m_ring, &w, 0);
 	int show = ease(t, 420, 470) - ease(t, 860, 910); Pose p = { 500 + (hop(t) * 500 >> 12), 500 + (hop(t) * 500 >> 12), 0, 0, 150, SIN(t * 60) * 500 >> 12 }; MATRIX r; turn(&r, 0, show * 2048 >> 12, 0); times(&w, &w, &r); place(&w, rx, ry - 34, rz); axolotl(0, &w, &p, 0);
 	eyes(zero); for (int i = 0; i < 14; i++) { int life = (t * 6 + i * 37) & 255; sprite(rx + ((hash(i) - 2048) * life >> 13) + (i & 1 ? 60 : -60), ry + 10 - (life * (255 - life) >> 9) / 2, rz - 30 - life / 3, 12, T_GLOW, shade(RGB(200, 230, 240), 4096 - life * 16), 2); }
 	/* two who hang from umbrellas */
 	for (int i = 0; i < 2; i++) { int s = t - 500 - i * 60; if (s < 0 || s > 980) continue; int uz = z + 560 + i * 160, ux = x + (i ? 1 : -1) * (190 + (SIN(t * 12 + i * 900) * 80 >> 12)), uy = mix(-560, -230 - i * 40, ease(s, 0, 180)) + (SIN(t * 20 + i * 1500) * 22 >> 12) - (ease(s, 840, 980) * 500 >> 12); turn(&w, 0, i ? 260 : -260, SIN(t * 20 + i * 900) * 140 >> 12); place(&w, ux, uy, uz); Pose h = { 1050, 1050, 0, SIN(t * 50) * 200 >> 12, 60, SIN(t * 40) * 300 >> 12 }; axolotl(2 + i, &w, &h, 0); w.t[1] -= 128; sx = sy = sz = 5600; solid(i ? m_umbrella2 : m_umbrella1, &w, 0); sx = sy = sz = UNIT; }
-	/* the anglerfish leaps from the sea */
-	for (int i = 0; i < 3; i++) { int s = t - (8 + i * 2) * BAR + 10; if (s < 0 || s > 130) continue; int a = s * 2048 / 130, side = i & 1 ? 1 : -1; sx = sy = sz = 5600; turn(&w, (COS(a) * 640 >> 12), side * 700, side * (s * 4 - 250)); place(&w, x + side * (s * 6 - 390), 130 - (SIN(a) * 420 >> 12), z + 780 - s); layer(LOW); angler(&w, SIN(t * 80) * 400 >> 12, 0); layer(MAIN); sx = sy = sz = UNIT;
-		eyes(zero); if (s < 40 || s > 95) for (int j = 0; j < 16; j++) { int l = s < 40 ? s : s - 95, g = hash(j); sprite(w.t[0] + ((g - 2048) * l >> 10), -l * (8 + (g & 7)) + l * l * 5 / 16, w.t[2] + (hash(j + 50) >> 6) - 32, 26, T_GLOW, shade(RGB(210, 235, 245), 4096 - l * 100), 2); } }
-	for (int i = 0; i < 6; i++) { int s = (t + i * 23) % 150, k = (t + i * 23) / 150; if (s > 60 || t < 200) continue; int side = (k + i / 3) & 1 ? 1 : -1; turn(&w, COS(s * 34) * 700 >> 12, side * 1024, 0); place(&w, x + side * (150 + s * 4 + i * 20), 20 - (SIN(s * 34) * 120 >> 12), z + 620 + (i % 3) * 70); layer(LOW); solid(i % 3 == 0 ? m_fish1 : i % 3 == 1 ? m_fish2 : m_fish3, &w, 0); layer(MAIN); }
+	/* the kraken comes up ahead, and its arms round it */
+	int up = ease(t, 8 * BAR - 20, 9 * BAR) - ease(t, 13 * BAR, 14 * BAR - 10); if (up > 0) {
+		int kx = x + 120 + (SIN(t * 7) * 60 >> 12), kz = z + 900, low = 430 - (up * 430 >> 12); layer(LOW); turn(&w, SIN(t * 13) * 70 >> 12, SIN(t * 9) * 240 >> 12, SIN(t * 16) * 90 >> 12); place(&w, kx, 34 + low + (SIN(t * 22) * 10 >> 12), kz); sx = sy = sz = 8600; figure(KRAKEN, &w, half(t, 60)); sx = sy = sz = UNIT;
+		for (int i = 0; i < 4; i++) { int side = i & 1 ? 1 : -1; arm(kx + side * (210 + (i >> 1) * 130), 30 + low * (3 + (i >> 1)) / 3, kz - 20 - (i >> 1) * 90, side, 4300 + (i >> 1) * 300, t * 44 + i * 1100); } layer(MAIN);
+		eyes(zero); if (up < 4000) for (int j = 0; j < 14; j++) { int l = (t * 3 + j * 19) & 63, g = hash(j); sprite(kx + ((g - 2048) * (l + 30) >> 9), -l * (6 + (g & 3)) + l * l / 8, kz - 120, 26, T_GLOW, shade(RGB(210, 235, 245), 4096 - l * 62), 2); } }
+	for (int i = 0; i < 6; i++) { int s = (t + i * 23) % 150, k = (t + i * 23) / 150; if (s > 60 || t < 200 || up > 0) continue; int side = (k + i / 3) & 1 ? 1 : -1; turn(&w, COS(s * 34) * 700 >> 12, side * 1024, 0); place(&w, x + side * (150 + s * 4 + i * 20), 20 - (SIN(s * 34) * 120 >> 12), z + 620 + (i % 3) * 70); layer(LOW); solid(i % 3 == 0 ? m_fish1 : i % 3 == 1 ? m_fish2 : m_fish3, &w, 0); layer(MAIN); }
 }
 
 /* ---- ways through space */
@@ -107,7 +120,7 @@ void caves(int t)
 	on_way(cave, q, e, &m); aside(e, &m, SIN(t * 13) * 70 >> 12, -30 + (SIN(t * 17) * 40 >> 12), 0); on_way(cave, q - 3 * 256, l, &k); int roll = SIN(t * 7) * 1200 >> 12; for (int i = 0; i < 3; i++) u[i] = (-m.m[i][1] * COS(roll) + m.m[i][0] * SIN(roll)) >> 12; look_up(e, l, u);
 	/* the lamp comes near */
 	int d = mix(2300, 900, ease(t, 60, 560)); d = mix(d, 430, ease(t, 560, 800)); d += SIN(t * 15) * 60 >> 12; d = mix(d, 150, ease(t, 13 * BAR - 40, 14 * BAR - 10)); int qa = q - d * 256 / 150; on_way(cave, qa, a, &m); aside(a, &m, SIN(t * 21) * 46 >> 12, 20 + (COS(t * 17) * 30 >> 12), 0); forward(&w, &m); turn(&r, SIN(t * 26) * 120 >> 12, SIN(t * 30) * 260 >> 12, SIN(t * 13) * 160 >> 12); times(&w, &w, &r); place(&w, a[0], a[1], a[2]);
-	int32_t lamp[3] = { a[0], a[1], a[2] }; aside(lamp, &w, 0, -136, -132); int glow = 3300 + (hash(t / 3) >> 3) + (SIN(t * 70) >> 4);
+	int32_t lamp[3] = { a[0], a[1], a[2] }; aside(lamp, &w, 0, -125, -119); int glow = 3300 + (hash(t / 3) >> 3) + (SIN(t * 70) >> 4);
 	/* walls */
 	int n = 0; for (int j = 0; j < DEEP; j++) { const Row *w0 = cave + r0 - j; int bx = w0->p[0] - e[0], by = w0->p[1] - e[1], bz = w0->p[2] - e[2];
 		for (int i = 0; i < ROUND; i++, n++) {
@@ -116,7 +129,10 @@ void caves(int t)
 			dye(n, 14 + L * 11 / 16 + S / 4 + (h >> 8), 8 + L * 3 / 8 + S / 3, 32 + L / 2 + S + (h >> 7)); } }
 	net(e, n); cells(ROUND, DEEP, T_ROCK, BOTH, 0);
 	light(0, lamp[0] - a[0], lamp[1] - a[1], lamp[2] - a[2], shade(RGB(255, 225, 130), glow)); light(1, e[0] - a[0], e[1] - a[1], e[2] - a[2], RGB(70, 110, 170)); light(2, 0, -4096, 0, RGB(50, 40, 90)); ambient(RGB(26, 24, 60));
-	angler(&w, SIN(t * 90) * 420 >> 12, 0); eyes(zero); int32_t base[3]; base[0] = lamp[0]; base[1] = lamp[1]; base[2] = lamp[2]; eyes(base); far = 9999; sprite(0, 0, 0, 150 + (glow >> 6), T_GLOW, shade(RGB(255, 210, 110), glow), 2); sprite(0, 0, 0, 46, T_STAR, RGB(255, 250, 200), 2); far = 2000;
+	sx = sy = sz = 6000; figure(BOSS, &w, half(t, 90)); sx = sy = sz = UNIT; eyes(zero); int32_t base[3]; base[0] = lamp[0]; base[1] = lamp[1]; base[2] = lamp[2]; int32_t to[3] = { e[0] - lamp[0], e[1] - lamp[1], e[2] - lamp[2] }; unit(to); for (int i = 0; i < 3; i++) base[i] += to[i] * 50 >> 12; eyes(base);      /* its light in front of it */ far = 9999; sprite(0, 0, 0, 150 + (glow >> 6), T_GLOW, shade(RGB(255, 210, 110), glow), 2); sprite(0, 0, 0, 60, T_GLOW, RGB(255, 240, 150), 2); sprite(0, 0, 0, 70, T_STAR, RGB(255, 250, 200), 2); far = 2000;
+	/* the moray, first behind the one who swims, then gone into the rock when the lamp is near */
+	if (t < 700) { int away = ease(t, 540, 690), dm = mix(1900, 430, ease(t, 40, 280)) + (SIN(t * 31) * 50 >> 12) + (away * 500 >> 12); int32_t b[3]; on_way(cave, q - dm * 256 / 150, b, &m); aside(b, &m, (SIN(t * 27 + 700) * -110 >> 12) + (away * 230 >> 12), 10 + (SIN(t * 29) * 40 >> 12) - (away * 90 >> 12), 0); forward(&w, &m); turn(&r, SIN(t * 29 + 1024) * 160 >> 12, 640 + (SIN(t * 23 + 1900) * 260 >> 12), SIN(t * 19) * 200 >> 12); times(&w, &w, &r); place(&w, b[0], b[1], b[2]);
+		light(1, e[0] - b[0], e[1] - b[1], e[2] - b[2], RGB(190, 190, 210)); sx = sy = sz = 6400; eel(&w, t * 110, half(t, 150)); sx = sy = sz = UNIT; }
 	/* crystals in the rock */
 	static const uint32_t gem[] = { RGB(255, 80, 170), RGB(80, 230, 255), RGB(160, 110, 255), RGB(90, 255, 170) };
 	for (int j = 1; j < DEEP - 2; j++) { int row = r0 - j, h = hash(row * 7), g = h * 2 + 700; if (h & 1) continue; const Row *w0 = cave + row; int32_t p[3] = { w0->p[0], w0->p[1], w0->p[2] }; for (int i = 0; i < 9; i++) k.m[i % 3][i / 3] = w0->m[i]; aside(p, &k, SIN(g) * 225 >> 12, COS(g) * 225 >> 12, 0); turn(&r, 0, h, 1024 * 0 - g + (h & 255)); times(&k, &k, &r); place(&k, p[0], p[1], p[2]); tint = gem[row & 3]; sx = sz = 3300; sy = 8400; solid(m_gem, &k, TINT); sx = sy = sz = UNIT; eyes(p); sprite(0, 0, 0, 90, T_GLOW, shade(tint, 1500 + (SIN(t * 40 + h) >> 2)), 2); }
@@ -151,6 +167,9 @@ void slide(int t)
 		int32_t s[3] = { p[0], p[1], p[2] }; aside(s, &w, 0, -26, 0); place(&w, s[0], s[1], s[2]); int up = hop(t + i * 9); Pose h = { 700 + (up * 400 >> 12), 700 + (up * 400 >> 12), 0, 200, up * 200 >> 12, SIN(t * 60) * 400 >> 12 }; axolotl(who[i], &w, &h, 0); sx = sy = sz = UNIT; eyes(p);
 		for (int j = 0; j < 7; j++) { int life = (t * 9 + j * 37) & 255; sprite((k.m[0][0] * ((j & 1 ? 40 : -40) + (j - 3) * life / 20) - k.m[0][2] * life / 2) >> 12, ((k.m[1][0] * ((j & 1 ? 40 : -40) + (j - 3) * life / 20) - k.m[1][2] * life / 2 + k.m[1][1] * (18 - (life * (255 - life) >> 9))) >> 12), (k.m[2][0] * (j & 1 ? 40 : -40) - k.m[2][2] * life / 2) >> 12, 13, T_GLOW, shade(RGB(190, 220, 235), 4096 - life * 16), 2); }
 	}
+	/* the animals of the reef, on the walls: one after the other */
+	for (int j = 0; j < 16; j++) { int row = 26 + j * 22, d = row - (q >> 8); if (d < 2 || d > 25) continue; int side = j & 1 ? 1 : -1, g = side * 560, up = hop(t + j * 7), s = 2900; on_way(track, row * 256, p, &k); aside(p, &k, SIN(g) * 128 >> 12, COS(g) * 128 >> 12, 0); turn(&r, 0, 0, -g); times(&w, &k, &r); turn(&r, 0, side * 260 + (SIN(t * 30 + j * 900) * 200 >> 12), SIN(t * 1024 / BEAT + j * 512) * 110 >> 12); times(&w, &w, &r);
+		aside(p, &w, 0, -(61 * s >> 12) - (up * 16 >> 12), 0); place(&w, p[0], p[1], p[2]); sx = sz = s + 160 - (up * 300 >> 12); sy = s - 160 + (up * 300 >> 12); figure(URCHIN + (j & 7), &w, half(t, 90)); sx = sy = sz = UNIT; }
 	/* the picture before this one, a little larger, laid on this one: speed */
 	if (fast > 600) { layer(LOW); int g = 7 * fast >> 12, k2 = 0x808080; again(0, 0, 160, 240, g, g, 160 - g, 240 - 2 * g, k2, 1, 0, 1); again(160, 0, 160, 240, 160, g, 160 - g, 240 - 2 * g, k2, 1, 0, 1); layer(MAIN); }
 }
@@ -171,7 +190,9 @@ void mirror(int t)
 	again(0, 0, 160, 240, 6, 5, 154, 230, 0x808080, 1, 30, 1); again(160, 0, 160, 240, 160, 5, 154, 230, 0x808080, 1, 30, 1); layer(MAIN);      /* and what was there before, larger: trails */
 	int end = 9 * BAR; tint = 0x808080; int flash = bump > 2600 ? (bump - 2600) >> 6 : 0; tint = RGB(128 + flash, 128 + flash, 128 + flash);
 	if (t < end + 56) { if (k > 0 || !shape[0]) become(s[i], s[clamp(i + 1, 0, 3)], k); else { static int had = -1; if (had != i) { become(s[i], s[i], 0); had = i; } } turn(&w, t * 13, t * 19, t * 7); place(&w, 0, 0, 0); int z = 4096 - ease(t, end, end + 56); if (z > 64) { sx = sy = sz = z * (3900 + (bump >> 4)) >> 12; solid(shape, &w, MIRROR); sx = sy = sz = UNIT; } }
-	if (t > end) { int z = ease(t, end, end + 70); for (int j = 0; j < 3; j++) { int a = j * 1365 + t * 8, x = SIN(a) * 150 >> 12, d = COS(a) * 150 >> 12; sy = 4600 * z >> 12; if (sy > 64) dancer(j, x, 78, d, SIN(t * 10 + j * 900) * 600 >> 12, t, MIRROR); sx = sy = sz = UNIT; } }
+	if (t > end) { int z = ease(t, end, end + 70); for (int j = 0; j < 3; j++) { int a = j * 1365 + t * 8, x = SIN(a) * 150 >> 12, d = COS(a) * 150 >> 12; sy = 4600 * z >> 12; if (sy > 64) dancer(j, x, 78, d, SIN(t * 10 + j * 900) * 600 >> 12, t, 0); sx = sy = sz = UNIT; } }
+	/* the pale old one goes round, and leaves its ghost behind */
+	if (t > 2 * BAR && t < end + 60) { int a = t * 9, in = ease(t, 2 * BAR, 3 * BAR) - ease(t, end, end + 60); light(0, -1500, -2500, -2600, RGB(210, 210, 240)); light(1, 2600, 600, 400, RGB(180, 70, 170)); light(2, -2600, 1200, 800, RGB(40, 110, 190)); ambient(RGB(60, 56, 90)); turn(&w, SIN(t * 17) * 160 >> 12, a + 1024 + (SIN(t * 40) * 90 >> 12), 0); place(&w, SIN(a) * 215 >> 12, SIN(t * 14) * 70 >> 12, 90 + (COS(a) * 170 >> 12)); sx = sy = sz = in * 3300 >> 12; if (in > 300) figure(HUNTER, &w, half(t, 80)); sx = sy = sz = UNIT; }
 	/* a round of stars */
 	eyes(zero); for (int j = 0; j < 40; j++) { int a = j * 819 + t * (6 + (j & 3)), rad = 150 + (hash(j) >> 5) + (hop(t) >> 7), y = (hash(j + 60) - 2048) >> 4; sprite(SIN(a) * rad >> 12, y, COS(a) * rad >> 12, 7 + (j & 3), T_STAR, j & 1 ? RGB(255, 150, 220) : RGB(140, 230, 255), 2); }
 }
@@ -186,14 +207,16 @@ void feast(int t)
 	for (int i = 0; i < 4; i++) { int k = (t + i * 28) / 112, s = (t + i * 28) % 112, h = hash(k * 4 + i), x = ((h - 2048) * 900 >> 12), y = -520 - (hash(h) >> 5); uint32_t in = ink[(k + i) % 5]; if (t < 60 || (t < 8 * BAR && (i & 1))) continue;
 		if (s < 20) { sprite(x, y * s / 20 - 20, 0, 26, T_STAR, RGB(255, 230, 180), 2); continue; } int l = s - 20, r = 420 - (92 - l) * (92 - l) * 420 / 8464, dim = 4096 - l * 44; if (l < 12) flash = shade(in, 4096 - l * 340);
 		if (l < 14) sprite(x, y, 0, 150 + l * 12, T_GLOW, shade(in, 3600 - l * 250), 2);
-		for (int j = 0; j < 22; j++) { int a = j * 1564 + h, up = j * 8192 / 22 - 3900, cb = root(16777216 - up * up), out = r * (j % 3 == 0 ? 2700 : 4096) >> 12; sprite(x + ((SIN(a) * cb >> 12) * out >> 12), y + (up * out >> 12) + (l * l >> 6), (COS(a) * cb >> 12) * out >> 13, j & 1 ? 66 : 34, j & 1 ? T_STAR : T_GLOW, shade(in, dim), 2); } }
+		for (int j = 0; j < 17; j++) { int a = j * 1564 + h, up = j * 8192 / 17 - 3850, cb = root(16777216 - up * up), out = r * (j % 3 == 0 ? 2700 : 4096) >> 12; sprite(x + ((SIN(a) * cb >> 12) * out >> 12), y + (up * out >> 12) + (l * l >> 6), (COS(a) * cb >> 12) * out >> 13, j & 1 ? 66 : 34, j & 1 ? T_STAR : T_GLOW, shade(in, dim), 2); } }
 	water(t, -8, 1, 17, 9, 210, RGB(16, 20, 70), RGB(70, 60, 140), RGB(200, 90, 90), 0, 40, -9999);
 	/* sand, lit by the fire */
 	int n = 0, fire = 3000 + (hash(t / 4) >> 2); for (int j = 0; j < 8; j++) for (int i = 0; i < 13; i++, n++) { int x = (i - 6) * 150, z = j * 150 - 700 < 90 - d ? 90 - d : j * 150 - 700, r2 = x * x + z * z, L = fire * 150 / (4096 + (r2 >> 4)), h = hash(j * 15 + i) >> 8; at(n, x, z > 320 ? 14 : -(h >> 1), z); dye(n, 60 + h + L + (flash & 255) / 6, 44 + h + L * 2 / 3 + (flash >> 8 & 255) / 6, 60 + h + L / 4 + (flash >> 16 & 255) / 6); } layer(LOW); net(zero, n); cells(13, 8, T_ROCK, BOTH, 0); layer(MAIN);
 	light(0, 0, -900, -2600, shade(RGB(255, 170, 90), fire)); light(1, 1000, -3600, 1500, blend3(RGB(120, 90, 190), flash ? flash : RGB(120, 90, 190), 2600)); light(2, -3000, -1200, -1200, RGB(90, 60, 130)); ambient(RGB(56, 44, 80));
 	eyes(zero); for (int i = 0; i < 18; i++) { int life = (t * 5 + hash(i)) & 255, x = ((hash(i + 20) - 2048) * (255 - life) >> 14) + (SIN(t * 50 + i * 700) * 8 >> 12); sprite(x, -14 - life / 2, 60, 40 - life / 8, T_GLOW, shade(life < 90 ? RGB(255, 190, 80) : RGB(255, 90, 40), 3000 - life * 11), 2); } sprite(0, -40, 70, 170 + (fire >> 6), T_GLOW, RGB(120, 60, 24), 2);
-	palm(-430, 0, 140, 200, 7800, t); palm(420, 0, 190, 2300, 7000, t); MATRIX w; turn(&w, 0, 300, -200); place(&w, -300, -84, 240); sx = sy = sz = 6400; solid(m_umbrella1, &w, 0); turn(&w, 0, 900, 220); place(&w, 290, -80, 270); solid(m_umbrella2, &w, 0); sx = sy = sz = UNIT;
-	int up = ease(t, 3 * BAR, 4 * BAR); if (up) { turn(&w, -80, SIN(t * 9) * 200 >> 12, SIN(t * 1024 / BEAT) * 130 >> 12); place(&w, SIN(t * 6) * 120 >> 12, 190 - (up * 345 >> 12) - (hop(t) * 24 >> 12), 640); sx = sy = sz = 5600; layer(LOW); angler(&w, 0, 0); layer(MAIN); eyes(zero); sprite(w.t[0], w.t[1] - 186, w.t[2] - 180, 110, T_GLOW, RGB(200, 170, 80), 2); sx = sy = sz = UNIT; }
-	for (int i = 0; i < 4; i++) { static const int16_t px[] = { -190, -66, 66, 190 }, pd[] = { -50, -110, -110, -50 }; int in = 4096 - ease(t, i * 28, i * 28 + 110), round = t >= 8 * BAR ? ease((t + i * 28) % (4 * BAR), 0, 90) : 0; sy = 4096; dancer(i, px[i] + ((px[i] * in) >> 10), 0, pd[i], -px[i] * 2 + round, t + (i & 1 ? 0 : BEAT * 4 * (t < 8 * BAR)), 0); sx = sy = sz = UNIT; }
+	palm(-430, 0, 140, 200, 7800, t); palm(420, 0, 190, 2300, 7000, t); MATRIX w; turn(&w, 0, 300, -200); place(&w, -300, -84, 240); sx = sy = sz = 6400; solid(m_umbrella1, &w, 0); sx = sy = sz = UNIT;
+	/* the king crab walks out of the sea and beats time; the reef comes to say hello, one after the other */
+	int up = ease(t, 2 * BAR, 4 * BAR); if (up) { int s = 7600; turn(&w, 0, SIN(t * 9) * 160 >> 12, SIN(t * 1024 / BEAT) * 90 >> 12); place(&w, SIN(t * 6) * 60 >> 12, mix(330, 0, up) - (61 * s >> 12) - (hop(t) * 12 >> 12), mix(800, 300, up)); sx = sz = s; sy = s - 200 + (hop(t) * 400 >> 12); layer(LOW); figure(KINGCRAB, &w, hop(t)); layer(MAIN); sx = sy = sz = UNIT; }
+	if (t > 4 * BAR) { int v = t - 4 * BAR, i = v / 150, s = v % 150, side = i & 1 ? 1 : -1, in = 4096 - ease(s, 0, 36) + ease(s, 114, 150), h = hop(t), z = 2900; turn(&w, 0, side * -260 + (ease(s, 50, 90) * side), SIN(t * 1024 / BEAT) * 120 >> 12); place(&w, side * (184 + (in * 260 >> 12)), -(61 * z >> 12) - (h * 26 >> 12), -140); sx = sz = z + 200 - (h * 400 >> 12); sy = z - 200 + (h * 400 >> 12); figure(URCHIN + (i & 7), &w, half(t, 90)); sx = sy = sz = UNIT; }
+	for (int i = 0; i < 4; i++) { static const int16_t px[] = { -162, -54, 54, 162 }, pd[] = { -50, -110, -110, -50 }; int in = 4096 - ease(t, i * 28, i * 28 + 110), round = t >= 8 * BAR ? ease((t + i * 28) % (4 * BAR), 0, 90) : 0; sy = 4096; dancer(i, px[i] + ((px[i] * in) >> 10), 0, pd[i], -px[i] * 2 + round, t + (i & 1 ? 0 : BEAT * 4 * (t < 8 * BAR)), 0); sx = sy = sz = UNIT; }
 	words(0, 32, 6, t - BAR, t - 4 * BAR); words(3, 32, 6, t - 5 * BAR, t - 8 * BAR); words(4, 32, 2, t - 8 * BAR - 50, t - 12 * BAR); words(5, 32, 32, t - 8 * BAR - 80, t - 12 * BAR); words(6, 32, 10, t - 12 * BAR - 50, 0);
 }

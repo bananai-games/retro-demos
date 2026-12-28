@@ -11,6 +11,7 @@
 
 enum { LIT = 0, PLAIN = 1, MIRROR = 2, ADD = 4, HALF = 8, TINT = 16, BOTH = 32, SKIN = 64, INKED = 128 };      /* how a solid is painted */
 enum { TOP, MAIN, LOW, BACK };                                                       /* drawn from the last to the first */
+enum { PINK, BLUE, GOLD, PLUM, URCHIN, CRAB, PUFFER, JELLY, HERMIT, CUTTLE, OCTOPUS, STAR, HUNTER, BOSS, KINGCRAB, KRAKEN, MORAY, ARM, EEL, CAST };
 enum { T_FLOOR, T_WATER, T_ROCK, T_SLIDE, T_GLOW, T_STAR, T_SUN, T_MIRROR, T_CLOUD, T_WORDS, T_PLAIN };
 typedef struct { uint16_t page, clut; uint8_t u, v, w, h; } Tex;
 typedef struct { uint16_t nv, nq, nt, r; SVECTOR v[1]; } Model;
@@ -40,6 +41,7 @@ extern int32_t eye[3];
 extern MATRIX view;
 extern int sx, sy, sz;                 /* the size of the next solids, along their own axes */
 extern uint32_t tint, ink; extern int skin;     /* a figure's dark line, and which sheet it wears */
+extern void (*bend)(SVECTOR *v);       /* what moves the corners of the next figure, one by one */
 extern SVECTOR gv[]; extern CVECTOR gc[]; extern uint32_t pxy[], pz[], pc[];
 
 void engine(void); void begin(void); void finish(void); void backdrop(uint32_t rgb); uint32_t chance(void);
@@ -51,7 +53,8 @@ void look(int x, int y, int z, int tx, int ty, int tz, int roll); void look_up(c
 int root(uint32_t v); void unit(int32_t *v);
 void solid(const uint32_t *md, const MATRIX *w, int how);
 void part(const uint32_t *md, const MATRIX *w, int x, int y, int z, const MATRIX *r, int how, int left);
-void axolotl(int kind, const MATRIX *w, const Pose *p, int how); void angler(const MATRIX *w, int sway, int how);
+void axolotl(int kind, const MATRIX *w, const Pose *p, int how); void figure(int kind, const MATRIX *w, int k);      /* an animal; k, 0 to 4096: from its first pose to its second */
+void joint(int kind, const MATRIX *w, int x, int y, int z, const MATRIX *r);      /* one held by another */
 void net(const int32_t *o, int n); void cells(int w, int h, int t, int how, int away);      /* gv and gc, seen; then as quads */
 void eyes(const int32_t *o); int sprite(int x, int y, int z, int size, int t, uint32_t rgb, int blend);     /* blend: 0 plain, 1 half, 2 added, 3 taken away */
 void flat(int x, int y, int w, int h, int t, uint32_t rgb, int blend, int depth);

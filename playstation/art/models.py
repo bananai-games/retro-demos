@@ -55,36 +55,6 @@ class Obj:
             if len(q) > 2: o.append('f '+' '.join(map(str, q))); n += 1
         open(f'assets/models/{name}.obj', 'w').write('\n'.join(o)+'\n'); print(f'{name}: {len(V)} corners, {n} faces')
 def lighter(c, k): return np.clip(np.asarray(c, float)*k, 0, 255)
-KIND = dict(pink=((255, 150, 190), (255, 225, 230), (232, 50, 120)), blue=((80, 205, 235), (225, 250, 255), (245, 150, 50)), gold=((255, 205, 70), (255, 245, 205), (70, 130, 225)), plum=((176, 130, 240), (238, 226, 255), (130, 205, 60)))
-def axolotl(name, skin, belly, gill):
-    o = Obj(); face = lambda p: np.array(belly)*.35+np.array(skin)*.65 if p[2] > .55 and p[1] < 0 else skin
-    o.ball((44, 33, 34), skin, 14, 9, at=(0, 34, 2), shape=lambda p: (p[0]*(1+.08*(p[1] < 0)), p[1], p[2])); o.ball((23, 28, 19), skin, 10, 6, at=(0, -14, -2), col=lambda p: belly if p[2] > .5 and abs(p[0]) < .62 else skin)
-    for s in (-1, 1):
-        o.ball((8.5, 10.5, 5), (26, 14, 40), 8, 6, M=R(-6, s*26, 0), at=(s*19, 38, 32)); o.ball((3.2, 3.6, 2), (255, 255, 255), 6, 4, M=R(0, s*26, 0), at=(s*19+2, 42, 36.4)); o.ball((7, 4, 2.4), (255, 100, 150), 6, 4, M=R(0, s*38, 0), at=(s*30, 25, 26))
-    o.tube([(-9, 25, 34.6), (-5, 21.5, 35.6), (0, 20.4, 36), (5, 21.5, 35.6), (9, 25, 34.6)], 1.5, (120, 20, 60), 4, up=(0, 0, 1)); o.save(name)
-    g = Obj(); path = [(0, 0, 0), (10, 2.5, -1), (22, 6, -3), (34, 11, -7), (42, 17, -11)]; g.tube(path, lambda t: 5.6*(1-t)**.7+.5, lambda t: np.array(gill)*(1-t)+lighter(gill, 1.35)*t, 6)
-    for t, (x, y, z) in zip((.8, 1, .8), ((14, 3, -1), (23, 6, -3), (32, 10, -6))):
-        for q in (-1, 1): g.plate([(x-3, y, z), (x+4, y+1, z), (x+5, y+q*11*t, z-1)], lighter(gill, 1.25))
-    g.save(name+'-gill')
-    a = Obj(); a.tube([(0, 0, 0), (8, -3, 2), (17, -7, 4), (24, -8, 6)], lambda t: 6.4-1.8*t, skin, 6); a.ball((6.4, 5.6, 6), skin, 6, 4, at=(25, -8, 6)); a.save(name+'-arm')
-    l = Obj(); l.tube([(0, 0, 0), (0, -8, 0), (0, -17, 1)], lambda t: 7.6-1.4*t, skin, 6); l.ball((8, 5, 11), skin, 7, 4, at=(0, -20, 4)); l.save(name+'-leg')
-    t = Obj(); t.tube([(0, 0, 0), (0, -2, -12), (0, 2, -26), (0, 10, -40), (0, 20, -50)], lambda q: 9*(1-q)**.8+.6, skin, 7); t.plate([(0, 5, -4), (0, 20, -22), (0, 36, -44), (0, 24, -52), (0, 12, -40), (0, 4, -26)], lighter(gill, 1.1)); t.save(name+'-tail')
-def angler():
-    o = Obj(); n = 18; m = 11; rows = []; C = []; top, low = np.array((92, 70, 225)), np.array((180, 160, 255))      # a sack open at the front
-    for i in range(m+1):
-        q = -np.pi/2+(np.pi*.5+.72)*i/m; z = math.sin(q); r = math.cos(q); row = []; cr = []
-        for k in range(n): a = 2*np.pi*k/n; x, y = math.cos(a)*r, math.sin(a)*r; e = 1+.02*math.sin(5*a+i); row.append((x*98*e, (y*88-8*(z+1)*.4)*e, z*104)); t = np.clip((y+.75)*.9, 0, 1); cr.append(low*(1-t)+top*t+((-26, -20, -30) if (i*7+k*5) % 11 == 0 else (0, 0, 0)))
-        rows.append(row); C.append(cr)
-    P = np.array(rows); o.surface(P, np.array(C), flip=False); lip = P[-1]; cen = lip.mean(0)
-    o.surface([cen+(lip-cen)*1.05+(0, 0, 3), cen+(lip-cen)*.97+(0, 0, 9), cen+(lip-cen)*.88+(0, 0, 2)], (238, 110, 190)); o.surface([cen+(lip-cen)*.9+(0, 0, 2), cen+(lip-cen)*.74+(0, 0, -30), cen+(lip-cen)*.4+(0, 0, -58), cen+(lip-cen)*.001+(0, 0, -66)], np.array([[(130, 20, 70)]*n, [(90, 10, 60)]*n, [(40, 4, 40)]*n, [(16, 0, 24)]*n]))
-    for k in range(16):
-        a = 2*np.pi*(k+.5)/16; p = cen+np.array((math.cos(a)*np.ptp(lip[:, 0])/2, math.sin(a)*np.ptp(lip[:, 1])/2, 3))*.93; inn = cen+(p-cen)*(.42 if k % 2 else .62)+(0, 0, 12); d = inn-p; o.tube([p, p+d*.5, p+d], lambda t: 8*(1-t)+.3, (255, 252, 230), 5, up=(0, 0, 1))
-    for s in (-1, 1):
-        o.ball((23, 25, 17), (255, 255, 255), 10, 7, M=R(-14, s*24, 0), at=(s*45, 62, 58)); o.ball((9, 11, 6), (30, 10, 50), 8, 5, M=R(-14, s*18, 0), at=(s*46, 61, 73)); o.ball((3.4, 3.8, 3), (255, 255, 255), 6, 4, at=(s*46+4, 66, 79)); o.box((26, 5, 7), (60, 34, 160), M=R(0, s*20, s*24), at=(s*46, 87, 62))
-        o.surface([[(s*88, 16, 10), (s*92, 0, 14), (s*88, -18, 10)], [(s*124, 30, -20), (s*132, -4, -12), (s*120, -40, -20)], [(s*150, 40, -52), (s*160, -6, -46), (s*142, -56, -48)]], (236, 90, 190), close=False); o.surface([[(s*88, 16, 10), (s*92, 0, 14), (s*88, -18, 10)], [(s*124, 30, -20), (s*132, -4, -12), (s*120, -40, -20)], [(s*150, 40, -52), (s*160, -6, -46), (s*142, -56, -48)]], (200, 60, 160), close=False, flip=True)
-    for p in ([(0, 84, 20), (0, 130, -20), (0, 138, -62), (0, 104, -84), (0, 76, -60)],): o.plate(p, (236, 90, 190))
-    o.save('angler'); t = Obj(); t.plate([(0, 0, 0), (0, 40, -34), (0, 74, -74), (0, 38, -66), (0, 0, -48)], (236, 90, 190)); t.plate([(0, 0, 0), (0, 0, -48), (0, -34, -66), (0, -66, -72), (0, -36, -32)], (210, 70, 170)); t.save('angler-tail')
-    s = Obj(); s.tube([(0, 88, 40), (0, 124, 44), (0, 152, 66), (0, 160, 96), (0, 150, 122)], lambda t: 5-2*t, (120, 90, 235), 6, up=(1, 0, 0)); s.ball(17, (255, 244, 160), 10, 7, at=(0, 136, 132)); s.save('angler-lamp')
 def things():
     o = Obj()      # the ring that floats
     n, m, Q, q = 18, 8, 58, 19; P = [[((Q+q*math.cos(b))*math.cos(a), q*math.sin(b), (Q+q*math.cos(b))*math.sin(a)) for b in np.linspace(0, 2*np.pi, m, endpoint=False)] for a in np.linspace(0, 2*np.pi, n+1)]
@@ -141,5 +111,4 @@ def island():
             rows.append([(math.cos(a)*R0*q*w[i], h+(r.uniform(-4, 4) if 0 < h < H else 0), math.sin(a)*R0*q*w[i]) for i, a in enumerate(np.linspace(0, 2*np.pi, n, endpoint=False))]); C.append([np.array(c)*r.uniform(.9, 1.08) for _ in range(n)])
         o = Obj(); o.surface(rows, np.array(C), flip=True); o.save(f'island{k+1}')
 if __name__ == '__main__':
-    for k, v in KIND.items(): axolotl(k, *v)
-    angler(); things(); sign(); mirrors(); island(); fish('fish1', (255, 150, 40), (255, 245, 230)); fish('fish2', (70, 120, 240), (255, 225, 60)); fish('fish3', (240, 80, 130), (255, 200, 210))
+    things(); sign(); mirrors(); island(); fish('fish1', (255, 150, 40), (255, 245, 230)); fish('fish2', (70, 120, 240), (255, 225, 60)); fish('fish3', (240, 80, 130), (255, 200, 210))

@@ -6,19 +6,20 @@ out = []
 def put(name, b): b += bytes(-len(b) % 4); open(f'build/{name}.bin', 'wb').write(b); out.append((name, len(b)))
 def model(path):
     """corners, the way they look, colours, faces of four then of three; y goes down and z away, as the console sees"""
-    v, n, c, f, t = [], [], [], [], []
+    v, n, c, f, t, w, wn = [], [], [], [], [], [], []      # w: the same corners in a second pose
     for l in open(path):
         p = l.split()
         if p[0] == 'v': v.append([float(q) for q in p[1:4]]); c.append([int(float(q)) for q in p[4:7]])
         elif p[0] == 'vn': n.append([float(q) for q in p[1:4]])
+        elif p[0] in ('w', 'wn'): (w if p[0] == 'w' else wn).append([float(q) for q in p[1:4]])
         elif p[0] == 'vt': t.append(int(p[1]) | int(p[2]) << 8)      # a place on the figure's sheet, kept beside the normal
         elif p[0] == 'f': f.append([int(q)-1 for q in p[1:]])
     while len(v) % 3:      # the console takes corners by threes, and lights the last ones by the third's distance
-        for q in (v, n, c)+((t,) if t else ()): q.append(q[-1])
-    turn = np.array((1, -1, -1)); v, n = np.array(v)*turn, np.array(n)*turn; r = int(np.linalg.norm(v, axis=1).max())+1; Q = [q for q in f if len(q) == 4]; T = [q for q in f if len(q) == 3]
+        for q in (v, n, c)+((t,) if t else ())+((w, wn) if w else ()): q.append(q[-1])
+    turn = np.array((1, -1, -1)); v, n = np.array(v)*turn, np.array(n)*turn; w, wn = (np.array(w)*turn, np.array(wn)*turn) if w else (v[:0], n[:0]); r = int(np.linalg.norm(np.vstack((v, w)), axis=1).max())+1; Q = [q for q in f if len(q) == 4]; T = [q for q in f if len(q) == 3]
     pad = lambda a, k: np.hstack((np.rint(a*k), np.zeros((len(a), 1)))).astype('<i2').tobytes()
     look = np.hstack((np.rint(n*4096), np.array(t or [0]*len(n))[:, None])).astype('<i8').astype('<i2').tobytes()
-    hull = pad(v+n*3.2, 1) if t else b''      # a sheet's figure: the same corners a little further out, for its dark line
+    hull = pad(v+n*3.2, 1) +(pad(w, 1)+pad(w+wn*3.2, 1) if len(w) else b'') if t else b''      # a sheet's figure: the same corners a little further out, for its dark line; then both again in the second pose
     return np.array((len(v), len(Q), len(T), r), '<u2').tobytes()+pad(v, 1)+look+np.hstack((np.array(c), np.zeros((len(c), 1), int))).astype('u1').tobytes()+np.array([(a, b, d, e) for a, b, e, d in Q], '<u2').tobytes()+np.array([(*q, 0) for q in T], '<u2').tobytes()+hull
 def colour(p): r, g, b = (int(q)*31//255 for q in p[:3]); return r | g << 5 | b << 10 | 0x8000
 def texture(name, colours, clear):      # 16 colours or 256; the first is what is not there
