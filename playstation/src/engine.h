@@ -9,7 +9,7 @@
 #include "data.h"
 #include "song.h"
 
-enum { LIT = 0, PLAIN = 1, MIRROR = 2, ADD = 4, HALF = 8, TINT = 16, BOTH = 32 };      /* how a solid is painted */
+enum { LIT = 0, PLAIN = 1, MIRROR = 2, ADD = 4, HALF = 8, TINT = 16, BOTH = 32, SKIN = 64, INKED = 128 };      /* how a solid is painted */
 enum { TOP, MAIN, LOW, BACK };                                                       /* drawn from the last to the first */
 enum { T_FLOOR, T_WATER, T_ROCK, T_SLIDE, T_GLOW, T_STAR, T_SUN, T_MIRROR, T_CLOUD, T_WORDS, T_PLAIN };
 typedef struct { uint16_t page, clut; uint8_t u, v, w, h; } Tex;
@@ -39,7 +39,7 @@ extern int H, cx, cy, pace, near, far, zshift;
 extern int32_t eye[3];
 extern MATRIX view;
 extern int sx, sy, sz;                 /* the size of the next solids, along their own axes */
-extern uint32_t tint;
+extern uint32_t tint, ink; extern int skin;     /* a figure's dark line, and which sheet it wears */
 extern SVECTOR gv[]; extern CVECTOR gc[]; extern uint32_t pxy[], pz[], pc[];
 
 void engine(void); void begin(void); void finish(void); void backdrop(uint32_t rgb); uint32_t chance(void);

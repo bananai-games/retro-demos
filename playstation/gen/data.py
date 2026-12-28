@@ -6,15 +6,20 @@ out = []
 def put(name, b): b += bytes(-len(b) % 4); open(f'build/{name}.bin', 'wb').write(b); out.append((name, len(b)))
 def model(path):
     """corners, the way they look, colours, faces of four then of three; y goes down and z away, as the console sees"""
-    v, n, c, f = [], [], [], []
+    v, n, c, f, t = [], [], [], [], []
     for l in open(path):
         p = l.split()
         if p[0] == 'v': v.append([float(q) for q in p[1:4]]); c.append([int(float(q)) for q in p[4:7]])
         elif p[0] == 'vn': n.append([float(q) for q in p[1:4]])
+        elif p[0] == 'vt': t.append(int(p[1]) | int(p[2]) << 8)      # a place on the figure's sheet, kept beside the normal
         elif p[0] == 'f': f.append([int(q)-1 for q in p[1:]])
+    while len(v) % 3:      # the console takes corners by threes, and lights the last ones by the third's distance
+        for q in (v, n, c)+((t,) if t else ()): q.append(q[-1])
     turn = np.array((1, -1, -1)); v, n = np.array(v)*turn, np.array(n)*turn; r = int(np.linalg.norm(v, axis=1).max())+1; Q = [q for q in f if len(q) == 4]; T = [q for q in f if len(q) == 3]
     pad = lambda a, k: np.hstack((np.rint(a*k), np.zeros((len(a), 1)))).astype('<i2').tobytes()
-    return np.array((len(v), len(Q), len(T), r), '<u2').tobytes()+pad(v, 1)+pad(n, 4096)+np.hstack((np.array(c), np.zeros((len(c), 1), int))).astype('u1').tobytes()+np.array([(a, b, d, e) for a, b, e, d in Q], '<u2').tobytes()+np.array([(*q, 0) for q in T], '<u2').tobytes()
+    look = np.hstack((np.rint(n*4096), np.array(t or [0]*len(n))[:, None])).astype('<i8').astype('<i2').tobytes()
+    hull = pad(v+n*3.2, 1) if t else b''      # a sheet's figure: the same corners a little further out, for its dark line
+    return np.array((len(v), len(Q), len(T), r), '<u2').tobytes()+pad(v, 1)+look+np.hstack((np.array(c), np.zeros((len(c), 1), int))).astype('u1').tobytes()+np.array([(a, b, d, e) for a, b, e, d in Q], '<u2').tobytes()+np.array([(*q, 0) for q in T], '<u2').tobytes()+hull
 def colour(p): r, g, b = (int(q)*31//255 for q in p[:3]); return r | g << 5 | b << 10 | 0x8000
 def texture(name, colours, clear):      # 16 colours or 256; the first is what is not there
     a = np.asarray(Image.open(f'assets/{name}.png').convert('RGB')); gone = (a.sum(2) == 0) if clear else np.zeros(a.shape[:2], bool); q = Image.fromarray(a).quantize(colours-1, Image.Quantize.MEDIANCUT if name != 'words' else Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE if clear else Image.Dither.FLOYDSTEINBERG); P = np.array(q.getpalette()[:3*(colours-1)]); P = np.pad(P, (0, 3*(colours-1)-len(P))).reshape(-1, 3); i = np.asarray(q)+1; i = np.where(gone, 0, i).astype('u1')
@@ -42,6 +47,7 @@ def build():
     for p in sorted(glob.glob('assets/models/*.obj')): n = 'm_'+os.path.basename(p)[:-4].replace('-', '_'); put(n, model(p)); names.append(n)
     clut = {}
     for n, k, clear in (('words', 16, 1), ('cloud', 16, 1), ('mirror', 256, 0), ('floor', 16, 0), ('water', 16, 0), ('rock', 16, 0), ('slide', 16, 0), ('glow', 16, 1), ('star', 16, 1), ('sun', 16, 1)): b, c = texture(n, k, clear); put('t_'+n, b); put('c_'+n, c); names += ['t_'+n, 'c_'+n]
+    for p in sorted(glob.glob('assets/skin-*.png')): n = os.path.basename(p)[5:-4]; b, c = texture('skin-'+n, 256, 0); put('t_skin_'+n, b); put('c_skin_'+n, c)
     put('sines', np.rint(np.sin(np.arange(4096)*2*np.pi/4096)*4096).astype('<i2').tobytes()); print('the slide has', ways(), 'rows')
     return out
 def write():

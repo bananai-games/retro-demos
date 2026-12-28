@@ -34,6 +34,7 @@ void engine(void)
 	picture(t_words, 320, 0, 64, 224); picture(t_cloud, 320, 224, 64, 32); picture(t_mirror, 384, 0, 64, 128); picture(c_mirror, 0, 241, 256, 1); picture(c_cloud, 112, 240, 16, 1); picture(c_words, 128, 240, 16, 1);
 	const uint32_t *const t[] = { t_floor, t_water, t_rock, t_slide, t_glow, t_star, t_sun }, *const c[] = { c_floor, c_water, c_rock, c_slide, c_glow, c_star, c_sun };
 	for (int i = 0; i < 7; i++) { picture(t[i], 384 + 16 * (i & 3), 128 + 64 * (i >> 2), 16, 64); picture(c[i], 16 * i, 240, 16, 1); }
+	picture(t_skin_pink, 448, 0, 64, 128); picture(c_skin_pink, 0, 242, 256, 1);
 	TIMER_CTRL(1) = 0x100; sound(); shown = now; ClearOTagR(ots[1], OTS); cur = 1; SetDispMask(1);
 }
 static inline void link(uint32_t *p, int len, int i);
@@ -107,18 +108,43 @@ static void paint(const uint16_t *f, int n, int four, int how, int sign)
 	}
 	prim = p;
 }
-static uint16_t puv[1100];
-static void gleam(const uint16_t *f, int n, int four, int how, int sign)      /* a mirror: what it shows depends on the way it looks */
+static uint16_t puv[1100]; uint32_t ink; int skin;
+static void gleam(const uint16_t *f, int n, int four, int how, int sign)      /* a mirror, where what it shows depends on the way it looks */
 {
 	uint32_t *p = prim, code = (four ? 0x3c : 0x34) << 24, clut = tex[T_MIRROR].clut << 16, page = tex[T_MIRROR].page << 16;
 	for (; n--; f += 4) {
 		uint32_t a = pxy[f[0]], b = pxy[f[1]], c = pxy[f[2]]; if ((faces(a, b, c) ^ sign) >= 0) continue;
 		int z = pz[f[0]] + pz[f[1]] + pz[f[2]]; if (four) z = (z + pz[f[3]]) >> 2; else z = z * 21 >> 6;
-		if (p > pool[cur] + POOL - 64 || z < near) break;
+		if (z < near) continue; if (p > pool[cur] + POOL - 64) break;
 		z = (z >> zshift) + sort; if (z >= on) z = on - 1; else if (z < 0) z = 0;
 		p[1] = (pc[f[0]] & 0xffffff) | code; p[2] = a; p[3] = puv[f[0]] | clut; p[4] = pc[f[1]]; p[5] = b; p[6] = puv[f[1]] | page; p[7] = pc[f[2]]; p[8] = c; p[9] = puv[f[2]]; int len = 9;
 		if (four) { p[10] = pc[f[3]]; p[11] = pxy[f[3]]; p[12] = puv[f[3]]; len = 12; }
 		p[0] = len << 24 | (ot[z] & 0xffffff); ot[z] = (uint32_t)p & 0xffffff; p += len + 1;
+	}
+	prim = p;
+}
+static void wear(const uint16_t *f, int n, int four, int sign, const SVECTOR *q)      /* a figure's own sheet: the place on it is kept beside the normal */
+{
+	uint32_t *p = prim, code = (four ? 0x3c : 0x34) << 24, clut = getClut(0, 242 + skin) << 16, page = PAGE(1, 448 + 64 * skin, 0) << 16;
+	for (; n--; f += 4) {
+		uint32_t a = pxy[f[0]], b = pxy[f[1]], c = pxy[f[2]]; if ((faces(a, b, c) ^ sign) >= 0) continue;
+		int z = pz[f[0]] + pz[f[1]] + pz[f[2]]; if (four) z = (z + pz[f[3]]) >> 2; else z = z * 21 >> 6;
+		if (z < near) continue; if (p > pool[cur] + POOL - 64) break;
+		z = (z >> zshift) + sort; if (z >= on) z = on - 1; else if (z < 0) z = 0;
+		p[1] = (pc[f[0]] & 0xffffff) | code; p[2] = a; p[3] = (uint16_t)q[f[0]].pad | clut; p[4] = pc[f[1]]; p[5] = b; p[6] = (uint16_t)q[f[1]].pad | page; p[7] = pc[f[2]]; p[8] = c; p[9] = (uint16_t)q[f[2]].pad; int len = 9;
+		if (four) { p[10] = pc[f[3]]; p[11] = pxy[f[3]]; p[12] = (uint16_t)q[f[3]].pad; len = 12; }
+		p[0] = len << 24 | (ot[z] & 0xffffff); ot[z] = (uint32_t)p & 0xffffff; p += len + 1;
+	}
+	prim = p;
+}
+static void rim(const uint16_t *f, int n, int four, int sign)      /* the inside of a slightly larger solid, in one colour: only its edge is seen */
+{
+	uint32_t *p = prim, code = (four ? 0x28 : 0x20) << 24 | ink;
+	for (; n--; f += 4) {
+		uint32_t a = pxy[f[0]], b = pxy[f[1]], c = pxy[f[2]]; if ((faces(a, b, c) ^ sign) < 0) continue;
+		int z = (pz[f[0]] + pz[f[1]] + pz[f[2]]) * 21 >> 6; if (z < near) continue; if (p > pool[cur] + POOL - 64) break;
+		z = (z >> zshift) + sort; if (z >= on) z = on - 1; else if (z < 0) z = 0;
+		p[1] = code; p[2] = a; p[3] = b; p[4] = c; if (four) p[5] = pxy[f[3]]; int len = 4 + four; p[0] = len << 24 | (ot[z] & 0xffffff); ot[z] = (uint32_t)p & 0xffffff; p += len + 1;
 	}
 	prim = p;
 }
@@ -154,6 +180,11 @@ void solid(const uint32_t *md, const MATRIX *w, int how)
 		ONE_LIT(0) ONE_LIT(1) ONE_LIT(2)
 	}
 	before = BLEND(how & ADD ? 1 : 0); sort = 0;
+	if (how & SKIN) {
+		wear(f, m->nq, 1, sign, q); wear(f + m->nq * 4, m->nt, 0, sign, q); if (!(how & INKED)) return;
+		v = (const SVECTOR *)(f + (m->nq + m->nt) * 4); for (i = 0; i < n; i += 3, v += 3) { gte_ldv3c(v); gte_rtpt(); gte_stsxy3c(&pxy[i]); gte_stsz3c(&pz[i]); }
+		sort = 4; rim(f, m->nq, 1, sign); rim(f + m->nq * 4, m->nt, 0, sign); sort = 0; return;
+	}
 	if (how & MIRROR) { gleam(f, m->nq, 1, how, sign); gleam(f + m->nq * 4, m->nt, 0, how, sign); }
 	else { paint(f, m->nq, 1, how, sign); paint(f + m->nq * 4, m->nt, 0, how, sign); }
 }
@@ -163,8 +194,18 @@ void part(const uint32_t *md, const MATRIX *w, int x, int y, int z, const MATRIX
 	if (left) sx = -sx; solid(md, &m, how); if (left) sx = -sx;
 }
 static const uint32_t *const body[4][5] = { { m_pink, m_pink_gill, m_pink_arm, m_pink_leg, m_pink_tail }, { m_blue, m_blue_gill, m_blue_arm, m_blue_leg, m_blue_tail }, { m_gold, m_gold_gill, m_gold_arm, m_gold_leg, m_gold_tail }, { m_plum, m_plum_gill, m_plum_arm, m_plum_leg, m_plum_tail } };
+/* the one made from the game's own model: its head is larger, its limbs shorter */
+static void original(int kind, const MATRIX *w, const Pose *p)
+{
+	static const uint32_t *const b[] = { m_o_pink, m_o_pink_gill, m_o_pink_arm, m_o_pink_leg, m_o_pink_tail }; static const int16_t at[3][4] = { { 42, 7, 592, 3650 }, { 27, 7, 205, 4096 }, { 8, 7, -182, 3370 } };
+	MATRIX r; int how = SKIN | INKED, keep = sx; skin = kind; ink = RGB(0x8a, 0x1f, 0x55); solid(b[0], w, how);
+	for (int i = 0; i < 3; i++) { int a = at[i][2] + p->gills; sx = keep * at[i][3] >> 12; int x = 40 * keep / sx; turn(&r, 0, 0, -a); part(b[1], w, x, -at[i][0], at[i][1], &r, how, 0); turn(&r, 0, 0, a); part(b[1], w, -x, -at[i][0], at[i][1], &r, how, 1); } sx = keep;
+	int u = clamp(p->right * 5 >> 3, -700, 400), v = clamp(p->left * 5 >> 3, -700, 400); turn(&r, 0, p->swing, -u); part(b[2], w, 24, 21, -13, &r, how, 0); turn(&r, 0, p->swing, v); part(b[2], w, -24, 21, -13, &r, how, 1);
+	turn(&r, p->legs, 0, 0); part(b[3], w, 17, 38, 0, &r, how, 0); turn(&r, -p->legs, 0, 0); part(b[3], w, -17, 38, 0, &r, how, 1); turn(&r, 0, p->tail >> 1, 0); part(b[4], w, 0, 34, 13, &r, how, 0);
+}
 void axolotl(int kind, const MATRIX *w, const Pose *p, int how)
 {
+	if (kind == 0 && !(how & ~BOTH)) { original(kind, w, p); return; }
 	const uint32_t *const *b = body[kind]; MATRIX r; solid(b[0], w, how);
 	for (int i = 0; i < 3; i++) { int a = 380 - 360 * i + p->gills; turn(&r, 0, 160 * i - 160, -a); part(b[1], w, 38, -48 + 13 * i, 2, &r, how, 0); turn(&r, 0, 160 - 160 * i, a); part(b[1], w, -38, -48 + 13 * i, 2, &r, how, 1); }
 	turn(&r, 0, p->swing, -p->right); part(b[2], w, 19, 5, -3, &r, how, 0); turn(&r, 0, p->swing, p->left); part(b[2], w, -19, 5, -3, &r, how, 1);
