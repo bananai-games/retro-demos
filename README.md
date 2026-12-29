@@ -9,6 +9,7 @@ Small demos for old consoles, one folder each, made with Claude.
 - `supernes/` - 1990, a cartridge of 2 MB with a Super FX 2: six scenes, 2:33: https://youtu.be/hnJHk5ky__c
 - `neogeo/` - 1990, a cartridge of 6.5 MB: six scenes, 2:33: https://youtu.be/_R96np9G_6M
 - `jaguar/` - 1993, a cartridge of 3.1 MB: six scenes, 2:25: https://youtu.be/X2FAG8nMrTY
+- `saturn/` - 1994, a disc of 4 MB: six scenes, 2:26: https://youtu.be/OMsQf_Gzuv8
 - `playstation/` - 1994, a program of 1050 KB: six scenes, 2:37: https://youtu.be/G1fJQgicUWI
 
 `shared/` holds what the later ones have in common: the emulator run from Python, the film.
@@ -75,6 +76,14 @@ Click a picture to watch its film.
   <a href="https://youtu.be/X2FAG8nMrTY"><img src="screenshots/jaguar-3.png" width="32%" alt="Atari Jaguar: The feast"></a>
 </p>
 
+### Sega Saturn
+
+<p>
+  <a href="https://youtu.be/OMsQf_Gzuv8"><img src="screenshots/saturn-1.png" width="32%" alt="Sega Saturn: The drowned city"></a>
+  <a href="https://youtu.be/OMsQf_Gzuv8"><img src="screenshots/saturn-2.png" width="32%" alt="Sega Saturn: The kraken"></a>
+  <a href="https://youtu.be/OMsQf_Gzuv8"><img src="screenshots/saturn-3.png" width="32%" alt="Sega Saturn: The feast"></a>
+</p>
+
 ### PlayStation
 
 <p>
@@ -89,7 +98,7 @@ Click a picture to watch its film.
 - **Pictures, models, sounds and music** (everything under an `assets/` folder, and the same content where a
   source file holds it as data): Creative Commons Attribution 4.0, see `LICENSE-ASSETS`. Credit
   "Bananai, bananai.games". The characters are excepted, see below, and so is the font Outfit in
-  `jaguar/assets/`, which is under the SIL Open Font License (`OFL-outfit.txt` beside it).
+  `jaguar/assets/` and `saturn/assets/`, which is under the SIL Open Font License (`OFL-outfit.txt` beside it).
 - **The characters of Axo Neon** (the axolotls, the animals, the anglerfish and the giants): all rights reserved. Neither
   licence covers them, in any form: pictures, screenshots, models, animations, or the same content held as data or drawn by a
   program. You may build and run the demos as they are; to publish something of your own made from them, put your own
