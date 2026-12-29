@@ -1,12 +1,12 @@
 """assets/song.txt and the recorded instruments, made ready for the sound processor: build/sound.bin, what its memory holds."""
 import numpy as np, struct, wave
-STEP, BARS, BAR = 7, 11, 112
+STEP, BARS, BAR = 7, 78, 112
 NAMES = 'C C# D D# E F F# G G# A A# B'.split(); NOTE = {n: i for i, n in enumerate(NAMES)}; NOTE.update(Db=1, Eb=3, Gb=6, Ab=8, Bb=10)
 # part: how many voices, instrument, loudness, side (-15 left .. 15 right), echo 0-7, how it rises, sinks to, sinks, ends (the chip's own rates)
 PARTS = dict(pad=(4, 'strings', .30, 0, 4, (13, 2, 0, 12)), harp=(4, 'harp', .34, 5, 5, (31, 9, 6, 14)), lead=(2, 'flute', .42, -2, 6, (22, 5, 2, 15)), synth=(2, 'lead', .22, 3, 5, (28, 6, 3, 16)), horn=(3, 'brass', .30, -5, 5, (22, 6, 3, 14)), bass=(1, 'bass', .60, 0, 0, (31, 7, 4, 18)), choir=(3, 'choir', .34, 0, 6, (15, 2, 0, 11)),
     bell=(2, 'bell', .30, -8, 6, (31, 8, 6, 12)), beat=(2, None, .66, 0, 1, (31, 0, 0, 14)), tick=(2, None, .26, 4, 2, (31, 0, 0, 14)), boom=(1, None, .9, 0, 5, (31, 0, 0, 10)))
 DRUM = dict(k=('kick', 1), s=('snare', .8), h=('hat', .6), o=('open', .7), d=('drum', 1), x=('crash', .8), w=('sweep', .7))
-KEEP = dict(crash=(1, 8, 2.3), sweep=(2, 8, 9), drum=(1, 8, 9), open=(1, 8, .5))          # these are kept shorter: (one dot in how many, bits, seconds)
+KEEP = dict(crash=(1, 8, 1.7), sweep=(2, 8, 9), drum=(1, 8, 9), open=(1, 8, .45), kick=(1, 16, .45), snare=(1, 16, .5), harp=(1, 8, 9))          # these are kept shorter: (one dot in how many, bits, seconds)
 def sounds():
     o, at = bytearray(), {}
     for l in open('assets/sounds/list.txt'):
@@ -41,7 +41,7 @@ def effect():
     P[7] = use(1, 0) | ZERO; P[8] = use(0x20, 1) | BSEL; P[9] = MWT | use(0, 2) | ZERO; P[10] = EWT | BSEL | use(0, 3); P[11] = MWT | 2 << 2 | use(1, 2) | ZERO; P[12] = EWT | 1 << 24
     return struct.pack('>64H32H', *c, *m)+b''.join(struct.pack('>Q', v) for v in P)
 def build(program):
-    S, at = sounds(); IN = 0x8000; names, table, ev, heard = [], bytearray(), [], []; turns, base = {}, {}; v0 = 0
+    S, at = sounds(); IN = 0x10000; names, table, ev, heard = [], bytearray(), [], []; turns, base = {}, {}; v0 = 0
     groups = dict.fromkeys(p.rstrip('0123456789') for p, *_ in lines())
     for g in groups: base[g] = v0; v0 += PARTS[g][0]
     assert v0 <= 32, v0

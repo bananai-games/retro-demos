@@ -9,7 +9,10 @@ while len(at) < song.BARS*song.BAR:
     c.run(); n += 1; s = word('start_at'); s = s if word('pictures') else 0
     if s and not start: start = n; print('starts at', n)
     if s: at.append(sum(map(len, c.snd))//4); seen.append(word('pictures'))
-g = np.diff([k for k in range(1, len(seen)) if seen[k] != seen[k-1]]); print(seen[-1], 'pictures in', len(at), '| each shown for', {int(k): int((g == k).sum()) for k in np.unique(g)}, '| late', word('late'), '| fault %08x' % word('', 0xff8), '| fps', round(c.fps, 3), 'rate', c.rate)
+turn = [k for k in range(1, len(seen)) if seen[k] != seen[k-1]]; g = np.diff(turn); slow = {}
+for k, n in zip(turn, g):
+    if n > 2: b = int(k*4/song.BAR)/4; slow[b] = slow.get(b, 0)+int(n)-2
+print('television pictures lost, by bar', slow); print(seen[-1], 'pictures in', len(at), '| each shown for', {int(k): int((g == k).sum()) for k in np.unique(g)}, '| late', word('late'), '| fault %08x' % word('', 0xff8), '| fps', round(c.fps, 3), 'rate', c.rate)
 a = np.frombuffer(b''.join(c.snd), '<i2').reshape(-1, 2).astype(float)/32768; m = a.mean(1); r = c.rate; print('peak %.2f, loudness %.3f (left %.3f, right %.3f), at the limit %d' % (np.abs(a).max(), np.sqrt((m**2).mean()), *np.sqrt((a**2).mean(0)), (np.abs(a) > .999).sum()))
 ok, bad = 0, []
 for p, bar, k, x, n16 in song.lines():

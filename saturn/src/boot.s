@@ -1,5 +1,5 @@
 ! What the console runs first, in the place of its maker's own program: both processors start here.
-! The first copies the demo from the cartridge to memory and jumps there; the second waits to be called.
+! The first copies the demo from here to memory and jumps there; the second waits to be called.
 	.section .text
 	.long	start, 0x06004000, start, 0x06004000	! switched on, and reset: where from, and the stack
 	.org	0x400
@@ -38,7 +38,7 @@ second:	mov.l	stack2, r15		! main() writes where to go, then switches this one o
 	.align	2
 bcr1:	.long	0xffffffe0
 mask:	.long	0x8000
-from:	.long	0x22000000
+from:	.long	0x20001000		! behind this program, in the same memory
 to:	.long	0x06004000
 many:	.long	0x4000			! 64 KB
 stack:	.long	0x06004000
