@@ -22,9 +22,15 @@ def hues():
         c = np.array(c)/max(c)*255
         for f in range(16): k = 0 if near else min(1, f/14)**.8; o.append(max(1, int(cry(c*(1-k)+np.array(FOG)*1.7*k)) >> 8))
     return bytes(o)
+def rot(x=0, y=0, z=0):
+    """About z, then x, then y, in turns of 1024, as turn() in src/main.c."""
+    x, y, z = (v*np.pi/512 for v in (x, y, z)); a, b, c, d, e, f = np.cos(x), np.sin(x), np.cos(y), np.sin(y), np.cos(z), np.sin(z)
+    return np.array([[c*e+b*d*f, b*d*e-c*f, d*a], [a*f, a*e, -b], [b*c*f-d*e, d*f+b*c*e, c*a]])
+def angles(m):
+    x = np.arcsin(np.clip(-m[1, 2], -1, 1)); return [round(v*512/np.pi) & 1023 for v in (x, np.arctan2(m[0, 2], m[2, 2]), np.arctan2(m[1, 0], m[1, 1]))]
 class Solid:
     """Corners (x, y down, z away) with a light each, or a direction and a place on the skin; faces."""
-    def __init__(s): s.v, s.i, s.n, s.uv, s.f = [], [], [], [], []
+    def __init__(s): s.v, s.i, s.n, s.uv, s.f, s.skin = [], [], [], [], [], 0
     def point(s, p, light=128): s.v.append(tuple(p)); s.i.append(light); return len(s.v)-1
     def face(s, a, b, c, m, out=None, skin=False):
         """out: a point inside; the face is turned to look away from it."""

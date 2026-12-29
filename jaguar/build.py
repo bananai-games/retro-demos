@@ -3,7 +3,7 @@ cartridge gen/hues.py measures the machine's hues with."""
 import os, subprocess, sys
 B = os.path.abspath('../tools/sgdk/bin')
 # Where things are in the machine's memory: one list for the two processors' languages.
-WHERE = dict(PARAM=0x4000, DONE=0x4030, SKIN=0x4034, HUES=0x4100, NODES=0x1C0000, CORNERS=0x1D8000, OBJECTS=0x10000, LISTS=0x12000, MODELS=0x18000, SCREENS=0x170000, ECHO=0x168000)
+WHERE = dict(PARAM=0x4000, DONE=0x4030, HUES=0x4100, NODES=0x1C0000, CORNERS=0x1D8000, OBJECTS=0x10000, BESIDE=0x15000, LISTS=0x12000, MODELS=0x18000, SCREENS=0x170000, ECHO=0x168000, BACKDROP=0x14E000)
 def run(*a):
     r = subprocess.run(a, capture_output=True, text=True, errors='replace')
     if r.returncode or 'rror' in r.stderr+r.stdout: sys.exit(' '.join(a[:1])+'\n'+r.stdout[-3000:]+r.stderr[-3000:])

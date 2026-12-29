@@ -47,3 +47,6 @@ dsp_code_end:
 	.globl assets
 	.align 8
 assets:	.incbin "build/assets.bin"
+	.globl more
+	.align 8
+more:	.incbin "build/more.bin"

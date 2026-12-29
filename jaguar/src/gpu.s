@@ -132,6 +132,10 @@ mesh:	load (r28),r16			; its corners
 	addq #4,r28
 	load (r28),r15
 	addq #4,r28
+	load (r28),r17			; its skin
+	addq #4,r28
+	moveta r17,r14
+	movefa r31,r17
 	moveta r28,r13
 	move r13,r12
 	move r15,r14
@@ -410,6 +414,9 @@ face:	load (r1),r10
 	addqt #4,r4
 	store r16,(r4)
 	addqt #4,r4
+	movefa r14,r14
+	store r14,(r4)
+	addqt #4,r4
 next:	subq #1,r2
 	jump NE,(r30)
 	nop
@@ -458,6 +465,9 @@ nodes:	cmpq #0,r26
 	load (r26),r9
 	addqt #4,r26
 	load (r26),r28
+	addqt #4,r26
+	load (r26),r0
+	moveta r0,r14
 .flat:	move r31,r26
 ; the three corners from the highest: (r4 r5 r6) (r7 r8 r9) (r30 r29 r28)
 	.macro order xa,ia,ua,xb,ib,ub
@@ -608,8 +618,7 @@ nodes:	cmpq #0,r26
 	or r8,r28
 	store r1,(r14+7)
 	store r28,(r14+8)
-	movei #SKIN,r0
-	load (r0),r1
+	movefa r14,r1
 	store r1,(r14)
 	movei #$00033820,r0		; 128 wide, a step of its own
 	store r0,(r14+1)
