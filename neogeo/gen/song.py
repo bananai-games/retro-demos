@@ -3,7 +3,7 @@ voices of four operators, three square waves, six short samples and a long one),
 into the two ways that chip has of writing a sample in four bits."""
 import numpy as np, wave, glob, os
 STEP = 7; N = {n: i for i, n in enumerate('C C# D D# E F F# G G# A A# B'.split())}; CLK = 8e6
-CH = dict(Em=('E', 3), C=('C', 4), Am=('A', 3), B=('B', 4), D=('D', 4), E=('E', 4)); hz = lambda m: 440*2**((m-69)/12); note = lambda t: N[t[:-1]]+12*(int(t[-1])+1)
+CH = dict(Em=('E', 3), C=('C', 4), Am=('A', 3), B=('B', 4), D=('D', 4), E=('E', 4), G=('G', 4), Bm=('B', 3), F=('F', 4)); hz = lambda m: 440*2**((m-69)/12); note = lambda t: N[t[:-1]]+12*(int(t[-1])+1)
 STEPS = [16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552]
 def write_a(x):      # 12 bits, 18.5 kHz
     v = i = 0; o = []
@@ -40,19 +40,22 @@ L, R, M = 0x80, 0x40, 0xc0
 # bass (sixteenth: half tones), kick, snare, hats, guitar (long, short), its voices, choir, squares
 S = dict(deep=({0: 0, 6: 0, 8: 7, 14: 12}, (0,), (), (), (), (), 'bell', 'bass', 150, 9), fall=({0: 0, 3: 0, 6: 12, 8: 0, 11: 7, 14: 12}, (0, 6, 8), (4, 12), (2, 6, 10, 14), (), (), 'bell', 'bass', 150, 10), rise=({i: 12*(i & 1) for i in range(16)}, (0, 4, 8, 10, 12, 14), (8, 12, 13, 14, 15), (0, 2, 4, 6), (), (0, 4, 8, 10, 12, 13, 14, 15), 'lead', 'bass', 170, 10),
  run=({i: (0, 0, 12, 0, 0, 12, 0, 10)[i % 8] for i in range(16)}, (0, 3, 6, 8, 11, 14), (4, 12), tuple(range(0, 16, 2)), (), (0, 1, 3, 4, 6, 7, 9, 10, 12, 13, 15), 'lead', 'slap', 120, 8), jaws=({0: 0, 4: 0, 8: 0, 10: 1, 12: 0}, (0, 4, 8, 12), (0, 4, 8, 12), (), (), (0, 4, 8), 'brass', 'slap', 0, 0),
+ drive=({i: 12*(i % 4 == 2) for i in range(0, 16, 2)}, (0, 4, 8, 12), (4, 12), (2, 6, 10, 14), (), (), 'lead', 'bass', 140, 10), gut=({0: 0, 7: 1, 10: 0, 14: 12}, (0, 10), (8,), (), (), (), 'bell', 'bass', 190, 8),
+ fight=({0: 0, 2: 0, 3: 12, 6: 0, 8: 0, 10: 12, 11: 0, 14: 10}, (0, 3, 8, 10), (4, 12), tuple(range(0, 16, 2)), (), (0, 2, 3, 6, 8, 10, 11, 14), 'lead', 'slap', 0, 9), float=({0: 0, 8: 7}, (0,), (), (4, 12), (), (), 'bell', 'bass', 180, 11),
+ parade=({0: 0, 4: 7, 8: 12, 12: 7}, (0, 8), (4, 12), (2, 6, 10, 14), (), (2, 6, 10, 14), 'lead', 'slap', 100, 10),
  hymn=({0: 0, 3: 0, 6: 12, 8: 0, 10: 12, 11: 0, 14: 7}, (0, 3, 8, 11), (4, 12), tuple(range(0, 16, 2)), (0,), (), 'lead', 'bass', 170, 10), last=({0: 0}, (0,), (), (), (0,), (), 'lead', 'bass', 190, 10))
 def read(): q = [l.split() for l in open('assets/song.txt') if l.strip() and l[0] != '#']; return list(zip(q[::2], q[1::2]))
 def frames(at):
-    out = []; voice = {}; lead = None; age = 0; first = [(0, 7, 0x38), (0, 0x27, 0), (0, 0x1c, 0), (0, 0x10, 1), (1, 0, 0xbf), (1, 1, 57)]+[(0, 8+c, 0) for c in range(3)]+[k for c in range(4) for k in key(c, 0)]; echo = [(None, 0)]*22
+    out = []; voice = {}; lead = None; age = 0; first = [(0, 7, 0x38), (0, 0x27, 0), (0, 0x1c, 0), (0, 0x10, 1), (1, 0, 0xbf), (1, 1, 56)]+[(0, 8+c, 0) for c in range(3)]+[k for c in range(4) for k in key(c, 0)]; echo = [(None, 0)]*22
     for bar, ((ch, style), tn) in enumerate(read()):
-        root, third = CH[ch]; r = N[root]; low = r+36-(12 if r > 5 else 0); pat, kick, snare, hats, longs, chugs, lv, bv, choir, sq = S[style]; assert len(tn) == 16; g = 'Em' if ch == 'E' else ch
+        crash = '!' in ch; fill = '~' in ch; ch = ch.strip('!~'); root, third = CH[ch]; r = N[root]; low = r+36-(12 if r > 5 else 0); pat, kick, snare, hats, longs, chugs, lv, bv, choir, sq = S[style]; assert len(tn) == 16; g = 'Em' if ch == 'E' else ch
         for s in range(16):
             for f in range(STEP):
                 w = first; first = []; k = s*STEP+f; t = tn[s]
                 if k == 0:
                     for c, v, pan in ((0, bv, M), (1, lv, L), (2, lv, R), (3, 'brass', M)):
                         if voice.get(c) != v: voice[c] = v; w = w+key(c, 0)+patch(c, v, pan)
-                    if bar in (0, 4, 9, 11): w += hit(3, at['crash'], 27, M)
+                    if crash: w += hit(3, at['crash'], 27, M)
                     if choir: w += long(at['choir-'+ch], choir)
                     else: w += [(0, 0x10, 1)]
                     if style == 'jaws': w += hit(3, at['roar'], 31, M)
@@ -64,11 +67,11 @@ def frames(at):
                     if s in kick: w += hit(0, at['kick'], 31, M)
                     if s in snare: w += hit(1, at['snare'], (20+s//2 if style == 'rise' else 29), M)
                     if s in hats: w += hit(2, at['open' if s % 8 == 6 else 'hat'], 20 if s % 4 else 23, R)
-                    if style == 'run' and bar == 7 and s > 11: w += hit(2, at['tom' if s < 14 else 'tomlow'], 28, L)
+                    if fill and s > 11: w += hit(2, at['tom' if s < 14 else 'tomlow'], 28, L)
                     if style == 'jaws' and s == 12: w += hit(2, at['crash'], 31, M)+hit(4, at['tomlow'], 31, M)
                     if s in longs: w += hit(4, at['long0-'+g], 27, L)+hit(5, at['long1-'+g], 27, R)
-                    if s in chugs and not (style == 'jaws' and s == 12): kind = 'long' if style in ('jaws', 'rise') and s in (0, 4, 8) or (style == 'run' and s in (3, 6, 15)) else 'chug'; v = 28 if style != 'rise' else 24; w += hit(4, at[f'{kind}0-{g}'], v, L)+hit(5, at[f'{kind}1-{g}'], v, R)
-                    if style in ('hymn', 'jaws') and s in (0, 6, 12): w += key(3, 0)+tune(3, hz(r+48+(12 if r < 5 else 0)+third))+key(3, 1)
+                    if s in chugs and not (style == 'jaws' and s == 12): kind = 'long' if style in ('jaws', 'rise') and s in (0, 4, 8) or (style == 'run' and s in (3, 6, 15)) else 'chug'; v = dict(rise=24, jaws=25, fight=27).get(style, 28); w += hit(4, at[f'{kind}0-{g}'], v, L)+hit(5, at[f'{kind}1-{g}'], v, R)
+                    if style in ('hymn', 'jaws', 'parade') and s in (0, 6, 12): w += key(3, 0)+tune(3, hz(r+48+(12 if r < 5 else 0)+third))+key(3, 1)
                 if style == 'last' and k == 0: w += key(3, 0)+tune(3, hz(r+60+third))+key(3, 1)
                 if lead and age > 14 and lv == 'lead': b = .16*np.sin(age*.62)*min(1, (age-14)/12); w += tune(1, hz(lead+.05+b))+tune(2, hz(lead-.05+b))
                 age += 1; tones = [0, third, 7, 12, 12+third, 7]      # the squares: a broken chord, and itself again, late and low
@@ -80,8 +83,13 @@ def frames(at):
                 out.append(w)
     return out
 def stream(fr):      # in banks of 16 KB: how many for each port, then number and value; 255 = the next bank
-    o = bytearray(); left = 16384
+    o = bytearray(); left = 16384; was = {}
     for w in fr:
+        keep = []
+        for q in w:      # a square wave's number that has not changed is not written again
+            if q[0] or q[1] > 10 or was.get(q[1]) != q[2]: keep.append(q)
+            if not q[0]: was[q[1]] = q[2]
+        w = keep
         a = [q for q in w if not q[0]]; b = [q for q in w if q[0]]; q = bytes([len(a)])+bytes(v for _, r, d in a for v in (r, d))+bytes([len(b)])+bytes(v for _, r, d in b for v in (r, d)); assert len(a) < 255
         if len(q)+1 > left: o += bytes([255]*left); left = 16384
         o += q; left -= len(q)

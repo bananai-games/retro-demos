@@ -7,6 +7,7 @@ Small demos for old consoles, one folder each, made with Claude.
 - `nes/` - 1983, an MMC3 cartridge: https://youtu.be/e9Boo_KM_C8
 - `megadrive/` - 1988, a cartridge of 1.6 MB: six scenes, 2:29: https://youtu.be/6-w_2xFLDwM
 - `supernes/` - 1990, a cartridge of 2 MB with a Super FX 2: six scenes, 2:33: https://youtu.be/hnJHk5ky__c
+- `neogeo/` - 1990, a cartridge of 6.5 MB: six scenes, 2:33: https://youtu.be/_R96np9G_6M
 - `playstation/` - 1994, a program of 1050 KB: six scenes, 2:37: https://youtu.be/G1fJQgicUWI
 
 `shared/` holds what the later ones have in common: the emulator run from Python, the film.
@@ -55,6 +56,14 @@ Click a picture to watch its film.
   <a href="https://youtu.be/hnJHk5ky__c"><img src="screenshots/supernes-1.png" width="32%" alt="Super Nintendo: Over the islands"></a>
   <a href="https://youtu.be/hnJHk5ky__c"><img src="screenshots/supernes-2.png" width="32%" alt="Super Nintendo: The valley"></a>
   <a href="https://youtu.be/hnJHk5ky__c"><img src="screenshots/supernes-3.png" width="32%" alt="Super Nintendo: The 3D solids"></a>
+</p>
+
+### Neo Geo
+
+<p>
+  <a href="https://youtu.be/_R96np9G_6M"><img src="screenshots/neogeo-1.png" width="32%" alt="Neo Geo: The giant's chase"></a>
+  <a href="https://youtu.be/_R96np9G_6M"><img src="screenshots/neogeo-2.png" width="32%" alt="Neo Geo: The fight"></a>
+  <a href="https://youtu.be/_R96np9G_6M"><img src="screenshots/neogeo-3.png" width="32%" alt="Neo Geo: The 240 bubbles, a cube"></a>
 </p>
 
 ### PlayStation

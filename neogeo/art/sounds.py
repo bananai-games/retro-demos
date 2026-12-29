@@ -1,7 +1,7 @@
 """assets/sounds/: drums, a distorted guitar in two takes, a choir with strings. All of it is
 computed here; nothing was recorded from anywhere."""
 import numpy as np, wave
-rng = np.random.default_rng(7); RA, RB = 18518, 22050; CH = dict(Em=(40, 3), C=(36, 4), Am=(45, 3), B=(47, 4), D=(38, 4), E=(40, 4))
+rng = np.random.default_rng(7); RA, RB = 18518, 22050; CH = dict(Em=(40, 3), C=(36, 4), Am=(45, 3), B=(47, 4), D=(38, 4), E=(40, 4), G=(43, 4), Bm=(47, 3), F=(41, 4))
 def save(n, x, r, gain=.95): x = x/np.abs(x).max()*gain; w = wave.open(f'assets/sounds/{n}.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(r); w.writeframes((x*32767).astype('<i2').tobytes()); w.close()
 def low(x, f, r, k=4): X = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1/r); return np.fft.irfft(X/(1+(q/f)**k), len(x))
 def high(x, f, r): X = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1/r); return np.fft.irfft(X*(q/f)**4/(1+(q/f)**4), len(x))

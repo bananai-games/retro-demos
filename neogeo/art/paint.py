@@ -36,7 +36,7 @@ def bubbles():
 def metal():
     """The letters' grey becomes sky, horizon and sand, as on the cabinets of the time."""
     S = [(0, (20, 40, 190)), (.18, (40, 150, 255)), (.40, (210, 250, 255)), (.49, (255, 255, 255)), (.50, (90, 10, 90)), (.62, (255, 30, 140)), (.82, (255, 170, 60)), (1, (255, 250, 170))]
-    for c in 'AXONE':
+    for c in 'AXONEFIHTKRDUG1':
         i = half(raw('letter-'+c)); a = np.asarray(i).astype(float); L = a[..., :3].mean(-1)/255; b = np.where(a[..., 3] > 128)[0]; t = np.clip((np.arange(i.height)-b.min()-4)/(b.max()-b.min()-8), 0, 1); col = np.stack([np.interp(t, [s[0] for s in S], [s[1][j] for s in S]) for j in range(3)], -1)[:, None]
         o = np.where(L[..., None] > .3, col*np.clip(.55+L[..., None]*.6, 0, 1.15)+np.clip(L[..., None]-.86, 0, 1)*500, np.array((30, 10, 70))); a[..., :3] = np.clip(o, 0, 255); save('letter-'+c, Image.fromarray(a.astype('uint8')))
 if __name__ == '__main__':

@@ -1,16 +1,48 @@
-# 12 bars, 7 pictures a sixteenth (127 beats a minute), two lines a bar: chord and
-# style, then the lead (a note, a dot that holds, a dash that stops).
-# the dive
-Em deep
+# 82 bars, 7 pictures a sixteenth (127 beats a minute), two lines a bar: chord and style,
+# then the lead (a note, a dot that holds, a dash that stops).
+# After a chord: ! a crash as the bar begins, ~ toms as it ends.
+# 0 the dive
+Em! deep
 - . . . . . . . . . . . B4 . E5 .
 C deep
 G5 . . . . . F#5 . E5 . . . D5 . E5 .
+Am deep
+C5 . . . . . E5 . A5 . . . G5 . E5 .
+B deep
+F#5 . . . . . . . D#5 . . . B4 . . .
+Em! fall
+E5 . . . B4 . E5 . G5 . . . F#5 . E5 .
+G fall
+D5 . . . B4 . D5 . G5 . . . A5 . B5 .
+C fall
+E5 . . . G5 . C6 . B5 . . . G5 . E5 .
+D fall
+F#5 . . . A5 . D6 . C6 . A5 . F#5 . D5 .
+Em fall
+E5 . . . B5 . . . A5 . G5 . F#5 . G5 .
+C fall
+E5 . . . C6 . . . B5 . A5 . G5 . A5 .
 Am fall
 C5 . . . E5 . . . A5 . . . G5 . E5 .
 B rise
 F#5 . . . D#5 . . . B5 . . . D#6 . F#6 .
-# the chase
-Em run
+# 12 the road
+G! drive
+D5 . G5 . . B5 . . A5 . G5 . D5 . . .
+D drive
+F#5 . A5 . . D6 . . C6 . A5 . F#5 . . .
+Em drive
+E5 . G5 . . B5 . . E6 . D6 . B5 . . .
+C drive
+C6 . B5 . . G5 . . E5 . G5 . A5 . . .
+G drive
+B5 . D6 . . G6 . . F#6 . D6 . B5 . . .
+D drive
+A5 . D6 . . F#6 . . E6 . D6 . A5 . . .
+B~ rise
+B5 . . . D#6 . . . F#6 . . . A6 . . .
+# 19 the chase
+Em! run
 E5 . E5 G5 . E5 . B5 . A#5 . A5 G5 . E5 .
 Em run
 E5 . E5 G5 . E5 . D6 . B5 . A5 G5 . F#5 .
@@ -18,13 +50,127 @@ C run
 E5 . G5 C6 . G5 . E6 . D6 . C6 B5 . G5 .
 D run
 F#5 . A5 D6 . A5 . F#6 . E6 . D6 A5 . F#5 .
-# the jaws
-B jaws
+Am run
+A5 . C6 E6 . C6 . A6 . G6 . E6 C6 . A5 .
+B~ run
+B5 . D#6 F#6 . D#6 . B6 . A6 . F#6 D#6 . B5 .
+# 25 the jaws
+B! jaws
 F#6 . . . D#6 . . . B5 . A#5 . - . . .
-# the name
-C hymn
+# 26 the throat
+Em! gut
+E5 . . B4 . . A#4 . . B4 . . E4 . . .
+F gut
+F5 . . C5 . . B4 . . C5 . . F4 . . .
+Em gut
+G5 . . E5 . . D#5 . . E5 . . B4 . . .
+F gut
+A5 . . F5 . . E5 . . F5 . . C5 . . .
+Am gut
+C6 . . A5 . . G#5 . . A5 . . E5 . . .
+Em gut
+B5 . . G5 . . F#5 . . G5 . . E5 . . .
+F gut
+A5 . . C6 . . F5 . . A5 . . C6 . . .
+B gut
+B5 . . . A5 . . . F#5 . . . D#5 . . .
+Em! fall
+E5 . F#5 . G5 . A5 . B5 . . . E5 . . .
+C fall
+E5 . G5 . A5 . B5 . C6 . . . G5 . . .
+D rise
+A5 . . . D6 . . . F#6 . . . A6 . . .
+B~ rise
+B5 . B5 . D#6 . D#6 . F#6 . F#6 . B6 . . .
+# 38 the fight
+Em! jaws
+E5 . . . G5 . . . B5 . A#5 . - . . .
+B jaws
+F#5 . . . A5 . . . D#6 . . . - . . .
+Em! fight
+E5 . . G5 . . E5 . A5 . A#5 . B5 . . .
+Em fight
+D6 . . B5 . . A5 . G5 . A5 . E5 . . .
+G fight
+G5 . . B5 . . D6 . B5 . D6 . G6 . . .
+Am fight
+A5 . . C6 . . E6 . D6 . C6 . A5 . . .
+Em fight
+E6 . . D6 . . B5 . A#5 . A5 . G5 . E5 .
+D fight
+F#5 . . A5 . . D6 . E6 . D6 . A5 . . .
+C fight
+G5 . . E5 . . C6 . B5 . G5 . E5 . . .
+B~ fight
+F#5 . . D#5 . . B5 . A5 . F#5 . D#5 . . .
+Am! fight
+A5 . E5 . A5 . C6 . E6 . . . D6 . C6 .
+Em fight
+B5 . G5 . B5 . E6 . G6 . . . F#6 . E6 .
+C rise
+E6 . . . G6 . . . C6 . . . E6 . . .
+B~ rise
+F#6 . . . A6 . . . D#6 . . . F#6 . . .
+C! hymn
 G5 . . C6 . . E6 . . . G6 . E6 . C6 .
 D hymn
 A5 . . D6 . . F#6 . . . A6 . F#6 . D6 .
-E last
+# 54 the bubbles
+G! float
+B5 . . . D6 . . . G5 . . . . . . .
+Em float
+B5 . . . E6 . . . G5 . . . . . . .
+C float
+G5 . . . E6 . . . C6 . . . . . . .
+D float
+A5 . . . F#6 . . . D6 . . . . . . .
+G float
+B5 . D6 . G6 . . . F#6 . D6 . B5 . . .
+Bm float
+F#5 . B5 . D6 . . . C#6 . B5 . F#5 . . .
+C float
+E5 . G5 . C6 . . . B5 . G5 . E5 . . .
+D rise
+F#5 . A5 . D6 . . . E6 . D6 . A5 . . .
+Em! drive
+E6 . B5 . . G5 . . B5 . E6 . G6 . . .
+C drive
+E6 . C6 . . G5 . . C6 . E6 . G6 . . .
+G drive
+D6 . B5 . . G5 . . B5 . D6 . G6 . . .
+D drive
+F#6 . D6 . . A5 . . D6 . F#6 . A6 . . .
+Am drive
+E6 . C6 . . A5 . . C6 . E6 . A6 . . .
+B~ rise
+F#6 . . . D#6 . . . B5 . D#6 . F#6 . A6 .
+# 68 the parade
+G! parade
+D5 . G5 . B5 . G5 . D6 . B5 . G5 . . .
+C parade
+E5 . G5 . C6 . G5 . E6 . C6 . G5 . . .
+D parade
+F#5 . A5 . D6 . A5 . F#6 . D6 . A5 . . .
+G parade
+B5 . A5 . G5 . A5 . B5 . D6 . G5 . . .
+Em parade
+E5 . G5 . B5 . G5 . E6 . B5 . G5 . . .
+C parade
+C6 . B5 . A5 . G5 . A5 . B5 . C6 . . .
+Am parade
+A5 . C6 . E6 . C6 . A6 . G6 . E6 . . .
+D~ rise
+F#6 . . . A6 . . . D6 . . . F#6 . . .
+# 76 the name
+C! hymn
+G5 . . C6 . . E6 . . . G6 . E6 . C6 .
+D hymn
+A5 . . D6 . . F#6 . . . A6 . F#6 . D6 .
+Em hymn
+B5 . . E6 . . G6 . . . B6 . G6 . E6 .
+C hymn
+G6 . . E6 . . C6 . . . D6 . E6 . G6 .
+D~ hymn
+A6 . . F#6 . . D6 . . . E6 . F#6 . A6 .
+E! last
 B6 . . . . . . . . . . . . . . .
