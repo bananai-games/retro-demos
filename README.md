@@ -12,6 +12,7 @@ Small demos for old consoles, one folder each, made with Claude.
 - `saturn/` - 1994, a disc of 4 MB: six scenes, 2:26: https://youtu.be/OMsQf_Gzuv8
 - `playstation/` - 1994, a program of 1050 KB: six scenes, 2:37: https://youtu.be/G1fJQgicUWI
 - `nintendo64/` - 1996, a cartridge of 14 MB, with the Expansion Pak: six scenes, 2:29: https://youtu.be/L2a5rmYcj3A
+- `dreamcast/` - 1998, a disc of which it fills 42 MB: six scenes, 2:29: https://youtu.be/7YEtCuJ63s8
 
 `shared/` holds what the later ones have in common: the emulator run from Python, the film.
 
@@ -101,13 +102,21 @@ Click a picture to watch its film.
   <a href="https://youtu.be/L2a5rmYcj3A"><img src="screenshots/nintendo64-3.png" width="32%" alt="Nintendo 64: The castle of crystal"></a>
 </p>
 
+### Dreamcast
+
+<p>
+  <a href="https://youtu.be/7YEtCuJ63s8"><img src="screenshots/dreamcast-1.png" width="32%" alt="Dreamcast: The cart without brakes and the giant crab"></a>
+  <a href="https://youtu.be/7YEtCuJ63s8"><img src="screenshots/dreamcast-2.png" width="32%" alt="Dreamcast: The train and the kraken"></a>
+  <a href="https://youtu.be/7YEtCuJ63s8"><img src="screenshots/dreamcast-3.png" width="32%" alt="Dreamcast: The feast"></a>
+</p>
+
 ## Licences
 
 - **Code** (every program and script): MIT, see `LICENSE`.
 - **Pictures, models, sounds and music** (everything under an `assets/` folder, and the same content where a
   source file holds it as data): Creative Commons Attribution 4.0, see `LICENSE-ASSETS`. Credit
   "Bananai, bananai.games". The characters are excepted, see below, and so is the font Outfit in
-  `jaguar/assets/`, `saturn/assets/` and `nintendo64/assets/`, which is under the SIL Open Font License (`OFL-outfit.txt` beside it).
+  `jaguar/assets/`, `saturn/assets/`, `nintendo64/assets/` and `dreamcast/assets/`, which is under the SIL Open Font License (`OFL-outfit.txt` beside it).
 - **The characters of Axo Neon** (the axolotls, the animals, the anglerfish and the giants): all rights reserved. Neither
   licence covers them, in any form: pictures, screenshots, models, animations, or the same content held as data or drawn by a
   program. You may build and run the demos as they are; to publish something of your own made from them, put your own
