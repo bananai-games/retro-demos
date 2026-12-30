@@ -13,6 +13,7 @@ Small demos for old consoles, one folder each, made with Claude.
 - `playstation/` - 1994, a program of 1050 KB: six scenes, 2:37: https://youtu.be/G1fJQgicUWI
 - `nintendo64/` - 1996, a cartridge of 14 MB, with the Expansion Pak: six scenes, 2:29: https://youtu.be/L2a5rmYcj3A
 - `dreamcast/` - 1998, a disc of which it fills 42 MB: six scenes, 2:29: https://youtu.be/7YEtCuJ63s8
+- `playstation2/` - 2000, a disc of which it fills 70 MB: six scenes, 2:33: https://youtu.be/fSZ7Vmwi71Y
 
 `shared/` holds what the later ones have in common: the emulator run from Python, the film.
 
@@ -108,6 +109,14 @@ Click a picture to watch its film.
   <a href="https://youtu.be/7YEtCuJ63s8"><img src="screenshots/dreamcast-1.png" width="32%" alt="Dreamcast: The cart without brakes and the giant crab"></a>
   <a href="https://youtu.be/7YEtCuJ63s8"><img src="screenshots/dreamcast-2.png" width="32%" alt="Dreamcast: The train and the kraken"></a>
   <a href="https://youtu.be/7YEtCuJ63s8"><img src="screenshots/dreamcast-3.png" width="32%" alt="Dreamcast: The feast"></a>
+</p>
+
+### PlayStation 2
+
+<p>
+  <a href="https://youtu.be/fSZ7Vmwi71Y"><img src="screenshots/playstation2-1.png" width="32%" alt="PlayStation 2: The kraken in the storm"></a>
+  <a href="https://youtu.be/fSZ7Vmwi71Y"><img src="screenshots/playstation2-2.png" width="32%" alt="PlayStation 2: The shoal of silver above the clouds"></a>
+  <a href="https://youtu.be/fSZ7Vmwi71Y"><img src="screenshots/playstation2-3.png" width="32%" alt="PlayStation 2: The feast in the meadow"></a>
 </p>
 
 ## Licences
