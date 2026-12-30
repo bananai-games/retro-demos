@@ -2,7 +2,7 @@
 world's; in the cartridge corners are eighths. A part is what is drawn in one way with one picture."""
 import numpy as np, struct
 from PIL import Image
-SKIN, GRAIN, PLAIN, LIGHT, SHINE, WATER, GLOW = range(7); I4, IA8, CI4 = 0x80, 0x68, 0x40
+SKIN, GRAIN, PLAIN, LIGHT, SHINE, WATER, GLOW, CHROME, LAMP, GLASS, VEIL = range(11); I4, IA8, CI4, RGBA16 = 16, 13, 8, 2
 V = lambda *a: np.array(a, float)
 def norm(v): v = np.asarray(v, float); return v/np.maximum(1e-9, np.linalg.norm(v, axis=-1, keepdims=True))
 def rot(x=0, y=0, z=0):
@@ -23,6 +23,7 @@ def ci4(im):
     """Sixteen colours chosen for this piece alone."""
     q = Image.fromarray(im).quantize(16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE, kmeans=4); p = (q.getpalette() or [])[:48]; p = np.array(p+[0]*(48-len(p))).reshape(-1, 3); a = np.asarray(q); c = p*31//255
     return CI4, a.shape[1], a.shape[0], (a[:, ::2] << 4 | a[:, 1::2]).astype('u1').tobytes(), (c[:, 0] << 11 | c[:, 1] << 6 | c[:, 2] << 1 | 1).astype('>u2').tobytes()
+def rgba16(im): c = np.asarray(im).astype(int)*31//255; return RGBA16, c.shape[1], c.shape[0], (c[..., 0] << 11 | c[..., 1] << 6 | c[..., 2] << 1 | 1).astype('>u2').tobytes(), b''
 class Mesh:
     """Corners (place, look, colour, place on the picture) and faces, each with its way of being drawn."""
     def __init__(s): s.v, s.n, s.c, s.t, s.f, s.w = [], [], [], [], [], []
@@ -75,9 +76,12 @@ def model(path, skin, how=None, colour=None, wide=64):
         elif w[0] == 'vt': T.append((float(w[1])+.5, float(w[2])+.5))
         elif w[0] == 'vn': N.append([float(q) for q in w[1:4]])
         elif w[0] == 'f': q = [int(x)-1 for x in w[1:]]; F += [(q[0], b, c) for b, c in zip(q[1:], q[2:])]
-    if N: m.n = [norm(n) for n in N]
+    if N and len(N) == len(m.v): m.n = [norm(n) for n in N]
     if T: m.t = T
-    if skin is None: m.f = [(*f, how) for f in F]; return m
+    m.f = [(*f, how) for f in F]
+    if None in [n if n is None else 0 for n in m.n]: m.shine()
+    if skin is None: return m
+    m.f = []
     name, im = skin; U = np.array([[T[k] for k in f] for f in F]); lo, hi = np.floor(U.min(1)-1).clip(0, 128), np.ceil(U.max(1)+1).clip(0, 128); left = set(range(len(F)))
     while left:             # the window that holds the most, again and again
         L = sorted(left); best = (0,)

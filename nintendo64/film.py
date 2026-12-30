@@ -9,4 +9,5 @@ class Console(Ares):
         if s.n % 2 == 0: s.im = s.picture(s.n//2); s.snd.append(np.frombuffer(s.ram(s.word(7), s.word(9)*4), '>i2').astype('<i2').tobytes())
         s.n += 1
     def image(s): return s.im
-if __name__ == '__main__': film(Console, 1, 616*2)
+many = lambda: struct.unpack('>I', open('build/assets.bin', 'rb').read(16)[12:])[0]
+if __name__ == '__main__': film(Console, 1, many()*2)

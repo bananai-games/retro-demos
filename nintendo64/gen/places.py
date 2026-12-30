@@ -17,7 +17,11 @@ def puff():
     return i4(np.clip(a, 0, 1)*np.clip((1-np.hypot(x, y))*4, 0, 1)*(.88+.12*noise(64, 64, 2, 1.2).clip(-1, 1)))
 def streak(): y, x = (np.mgrid[:64, :64]-31.5)/32; return i4(np.clip(.35+.5*noise(64, 64, 14, 1.5, squash=.25), 0, 1)*np.clip(1-np.hypot(x, y)**2, 0, 1))
 def mirror(): y, x = np.mgrid[:32, :32]/31.; return i4(np.clip(np.exp(-((x-.36)**2+(y-.70)**2)/.012)*1.+np.clip((np.hypot(x-.5, y-.5)-.33)*3.2, 0, .55)+.16*np.exp(-((y-.52)**2)/.004), 0, 1))
-GRASS, ROCK = (GRAIN, ('grass', grass)), (GRAIN, ('rock', rock)); FALL, FLEECE = (WATER, ('stream', stream)), (WATER, ('fleece', fleece)); MIRROR = (SHINE, ('mirror', mirror)); SPOTS = dict(glow=glow, ball=ball, drop=drop, puff=puff, streak=streak)
+GRASS, ROCK = (GRAIN, ('grass', grass)), (GRAIN, ('rock', rock)); FALL, FLEECE = (WATER, ('stream', stream)), (WATER, ('fleece', fleece)); MIRROR = (SHINE, ('mirror', mirror))
+def hall():
+    """What the metal mirrors: a rosy light above, windows, a dark floor."""
+    y, x = np.mgrid[:32, :32]/31.; h = 1-y; c = np.stack([np.interp(h, [0, .42, .5, .62, .8, 1], v) for v in ([30, 90, 255, 220, 150, 255], [20, 60, 220, 130, 110, 240], [60, 130, 210, 200, 230, 255])], -1); w = (np.abs((x*5) % 1-.5) < .26) & (y > .12) & (y < .44); c[w] = c[w]*.35+np.array([255, 236, 190])*.65; return rgba16(np.clip(c, 0, 255)[::-1])
+METAL = (CHROME, ('hall', hall)); SPOTS = dict(glow=glow, ball=ball, drop=drop, puff=puff, streak=streak)
 def square(n): m = Mesh(); K = [m.point((x*64, y*64, 0), t=(31.5+x*31.5, 31.5-y*31.5), n=V(0, 0, 1)) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; m.four(*K, (GLOW, (n, SPOTS[n]))); return m
 # ---- the sky: a ball around the eye, warmer where the sun is
 def dome(sun, stops, warm):
@@ -62,7 +66,7 @@ def whale_skin():
     s = np.abs(y-(70+4*np.sin((x-4)/9))) < 1.2; c = np.where((s & (x < 25) & (x > 1))[..., None], np.array([52, 40, 92]), c); e = np.hypot(x-31, (y-60)); c = np.where((e < 5.6)[..., None], np.array([250, 250, 255]), c); c = np.where((np.hypot(x-30, y-60) < 3.9)[..., None], np.array([30, 24, 54]), c); c = np.where((np.hypot(x-28.6, y-58.4) < 1.5)[..., None], np.array([255, 255, 255]), c); c = np.where((np.hypot((x-36)/1.5, y-71) < 3.2)[..., None], np.array([240, 150, 170]), c); return np.clip(c, 0, 255).astype('u1')
 WHALE = whale_skin(); LONG = 1500
 def whale(bend):
-    m = Mesh(); N, S = 16, 18; prof = lambda u: (np.interp(u, [0, .03, .1, .22, .38, .55, .7, .84, .95, 1], [0, .30, .62, .92, 1, .88, .60, .32, .15, .10])); P, T = [], []; droop = lambda u: bend*max(0, u-.36)**1.7*620
+    m = Mesh(); N, S = 12, 15; prof = lambda u: (np.interp(u, [0, .03, .1, .22, .38, .55, .7, .84, .95, 1], [0, .30, .62, .92, 1, .88, .60, .32, .15, .10])); P, T = [], []; droop = lambda u: bend*max(0, u-.36)**1.7*620
     def pic(px, py): X = 0 if px < 48 else 32 if px < 80 else 64; Y = 0 if py < 48 else 32 if py < 80 else 64; return SKIN, (('whale', X, Y), (lambda: ci4(WHALE[Y:Y+64, X:X+64])), (X, Y))
     U = np.concatenate([[0, .012, .04, .085, .14], np.linspace(.21, 1, S-5)])
     for u in U:
