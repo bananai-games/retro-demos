@@ -63,7 +63,7 @@ static inline void place(Out *o, float x, float y, float w, int whole) { if (who
 /* the angle of a direction, 0 to 255 the whole way round, from where the reliefs begin to count */
 static inline uint32_t angle(float y, float x) { float a = fabsf(x), b = fabsf(y), m = a > b ? a : b, k = m > 1e-6f ? (a > b ? b : a)/m : 0, t = k*(.9724f-.1919f*k*k); if (b > a) t = 1.5708f-t; if (x < 0) t = 3.14159f-t; if (y < 0) t = -t; return (uint32_t)(int)((t+.785398f+6.283185f)*40.7437f) & 255; }
 /* stone whose light moves, or that moves itself: how it looks and which way u grows are kept in bytes; pass 1 tells the relief where the light comes from */
-/* the light on stone is reckoned again every third picture, a third of the solids at a time; only the places change each time */
+/* the light on stone is reckoned again every fourth picture, a fourth of the solids at a time; only the places change each time */
 typedef struct { uint32_t at, when; } Slot; static Slot *slots; static uint32_t (*light)[2], turn; static int slot;
 static float byte_of[256], side_of[66];            /* a byte as -1 to 1; the sine that goes with a cosine */
 #define B(v) byte_of[(v) & 255]
@@ -76,7 +76,7 @@ static void carved(const Part *p, const How *h, int pass, int whole) {
     for (int i = 0; i < 3; i++) L[i] = (m[i]*q[0]+m[3+i]*q[1]+m[6+i]*q[2])*(lamp ? one : 1);
     uint32_t wa = R->warm, co = R->cold, cl = h->color; float reach = lamp ? R->lamp[3]*R->lamp[3]*one*one : 1, up[3] = { m[3], m[4], m[5] }, over = 1/reach;
     float wr = wa >> 16 & 255, wg = wa >> 8 & 255, wb = wa & 255, cr = co >> 16 & 255, cg = co >> 8 & 255, cb = co & 255, tr = (cl >> 16 & 255)/65025.f, tg = (cl >> 8 & 255)/65025.f, tb = (cl & 255)/65025.f;
-    Slot *sl = h->m == unit || p->corners > 250 ? &slots[slot] : 0; uint32_t (*lt)[2] = sl ? &light[sl->at] : 0; int again = sl && sl->when && turn-sl->when < 3 && (turn+slot)%3 && fine;
+    Slot *sl = h->m == unit || p->corners > 250 ? &slots[slot] : 0; uint32_t (*lt)[2] = sl ? &light[sl->at] : 0; int again = sl && sl->when && turn-sl->when < 4 && (turn+slot)%4 && fine;
     /* in four small turns, since the chip has sixteen registers for numbers with a point */
     static struct { float x, y, z, w, d, far, f, k; } l[4096]; int n = p->corners; o = out;
     for (int i = 0; i < n; i++, o++) { float x = c[i].x, y = c[i].y, z = c[i].z, w = 1; __builtin_prefetch(&c[i+2]); mat_trans_nodiv(x, y, z, w); place(o, x, y, w, whole); o->u = c[i].u; o->v = c[i].v; o->oargb = 0; }
@@ -112,19 +112,29 @@ static void corners(const Part *p, const How *h, int pass, int whole) {
         for (int i = 0; i < 3; i++) { L[i] = m[i]*sun[0]+m[3+i]*sun[1]+m[6+i]*sun[2]; S[i] = (m[i]*half[0]+m[3+i]*half[1]+m[6+i]*half[2])*lh; W[i] = m[i]*e[0]+m[3+i]*e[1]+m[6+i]*e[2]; }
         float up[3] = { m[3], m[4], m[5] }, s = (q ? 1.f : h->arg/255.f)*far; uint32_t wa = R->warm, co = R->cold, cl = h->color;       /* arg: how far to the second pose, or how much sun gets there */
         float wr = (wa >> 16 & 255)*s, wg = (wa >> 8 & 255)*s, wb = (wa & 255)*s, cr = co >> 16 & 255, cg = co >> 8 & 255, cb = co & 255, tr = (cl >> 16 & 255)/255.f, tg = (cl >> 8 & 255)/255.f, tb = (cl & 255)/255.f;
-        for (int i = 0; i < n; i++, o++) {
-            float x = c[i].x, y = c[i].y, z = c[i].z, w, nx = c[i].n[0], ny = c[i].n[1], nz = c[i].n[2];
-            if (q) { x += (q[i].x-x)*k; y += (q[i].y-y)*k; z += (q[i].z-z)*k; nx += (q[i].n[0]-nx)*k; ny += (q[i].n[1]-ny)*k; nz += (q[i].n[2]-nz)*k; }
-            if (p->kind & WAVE) { float b = h->t+x*.045f+h->at[2]*.02f; z += fsin(b)*c[i].v*h->wind*9; nx -= fcos(b)*c[i].v*h->wind*.45f; }
-            float d = nx*L[0]+ny*L[1]+nz*L[2], g = nx*S[0]+ny*S[1]+nz*S[2], v = nx*W[0]+ny*W[1]+nz*W[2], u = .62f+.38f*(nx*up[0]+ny*up[1]+nz*up[2]);
-            if (p->kind & TWOSIDED && d < 0) d = -d*.7f;
-            d = d < -.25f ? 0 : (d+.25f)*.8f;                      /* it goes round the edge a little */
-            float r = cr*u+wr*d, gg = cg*u+wg*d, b = cb*u+wb*d; g = g > 0 ? shine_of[(int)(g*64)]*s : 0; v = v > 0 ? 1-v : 1; v = v*v*v*.34f;
-            w = 1; mat_trans_nodiv(x, y, z, w);
-            place(o, x, y, w, whole); o->u = c[i].u+du; o->v = c[i].v+dv;
-            o->argb = a << 24 | clampi(r*tr) << 16 | clampi(gg*tg) << 8 | clampi(b*tb);
-            o->oargb = clampi(wr*g+(cr+wr*.25f)*v) << 16 | clampi(wg*g+(cg+wg*.25f)*v) << 8 | clampi(wb*g+(cb+wb*.25f)*v);
+        /* sixty-four corners at a time, in small turns that fit the registers: places, then all four looks with one product by a matrix, then colours */
+        static matrix_t places __attribute__((aligned(32))), looks __attribute__((aligned(32))); static float nn[64][3], dot[64][4] __attribute__((aligned(32))); mat_store(&places); int two = p->kind & TWOSIDED, bends = p->kind & WAVE;
+        for (int i = 0; i < 3; i++) { looks[i][0] = L[i]*.8f; looks[i][1] = S[i]*64; looks[i][2] = -W[i]; looks[i][3] = up[i]*.38f; } looks[3][0] = .2f; looks[3][1] = 0; looks[3][2] = 1; looks[3][3] = .62f;       /* the sun goes round the edge a little */
+        float ar = cr*tr, ag = cg*tg, ab = cb*tb, br = wr*tr, bg = wg*tg, bb = wb*tb, gr = wr*s/255, gg = wg*s/255, gb = wb*s/255, er = (cr+wr*.25f)*.34f, eg = (cg+wg*.25f)*.34f, eb = (cb+wb*.25f)*.34f; uint32_t alpha = a << 24;
+        for (int at = 0; at < n; at += 64, c += 64, o += 64) {
+            int m = n-at < 64 ? n-at : 64; const float *look = c->n; int step = sizeof *c/4;
+            if (at) mat_load(&places);
+            if (q || bends) {
+                look = nn[0]; step = 3;
+                for (int i = 0; i < m; i++) {
+                    float x = c[i].x, y = c[i].y, z = c[i].z, w = 1, nx = c[i].n[0], ny = c[i].n[1], nz = c[i].n[2]; __builtin_prefetch(&c[i+2]);
+                    if (q) { __builtin_prefetch(&q[i+2]); x += (q[i].x-x)*k; y += (q[i].y-y)*k; z += (q[i].z-z)*k; nx += (q[i].n[0]-nx)*k; ny += (q[i].n[1]-ny)*k; nz += (q[i].n[2]-nz)*k; }
+                    if (bends) { float b = h->t+x*.045f+h->at[2]*.02f; z += fsin(b)*c[i].v*h->wind*9; nx -= fcos(b)*c[i].v*h->wind*.45f; }
+                    nn[i][0] = nx; nn[i][1] = ny; nn[i][2] = nz; mat_trans_nodiv(x, y, z, w); place(&o[i], x, y, w, whole); o[i].u = c[i].u+du; o[i].v = c[i].v+dv;
+                }
+                if (q) q += 64;
+            } else for (int i = 0; i < m; i++) { float x = c[i].x, y = c[i].y, z = c[i].z, w = 1; __builtin_prefetch(&c[i+2]); mat_trans_nodiv(x, y, z, w); place(&o[i], x, y, w, whole); o[i].u = c[i].u+du; o[i].v = c[i].v+dv; }
+            mat_load(&looks);
+            for (int i = 0; i < m; i++, look += step) { float x = look[0], y = look[1], z = look[2], w = 1; mat_trans_nodiv(x, y, z, w); dot[i][0] = x; dot[i][1] = y; dot[i][2] = z; dot[i][3] = w; }
+            for (int i = 0; i < m; i++) { float d = dot[i][0], u = dot[i][3]; if (two && d < .2f) d = .2f+(.2f-d)*.7f; if (d < 0) d = 0; o[i].argb = alpha | clampi(ar*u+br*d) << 16 | clampi(ag*u+bg*d) << 8 | clampi(ab*u+bb*d); }
+            for (int i = 0; i < m; i++) { float g = dot[i][1], v = dot[i][2]; if (v > 1) v = 1; v = v*v*v; g = g > 0 ? shine_of[(int)g]*255 : 0; o[i].oargb = clampi(gr*g+er*v) << 16 | clampi(gg*g+eg*v) << 8 | clampi(gb*g+eb*v); }
         }
+        mat_load(&places);
     } else {
         if (whole && !(p->kind & (WAVE | MOVES)) && h->color == 0xffffffff) {          /* most of the town */
             const Corner *e = c+n; int off = pass ? 0 : h->fine ? 0 : 1;
@@ -286,7 +296,7 @@ static void picture(uint32_t n) {
     const Hull *G = AT(H->hull_at); const float (*still)[4] = AT(H->still_at); row(n); memcpy(V3, R->r, 36); memcpy(E, R->eye, 12); tri = cor = mods = 0; kept_n = kept_at = 0; out = room_for;
     uint32_t f = R->fogged; pvr_fog_table_color(1, (f >> 16 & 255)/255.f, (f >> 8 & 255)/255.f, (f & 255)/255.f); static float was[2]; if (was[0] != R->fog[0] || was[1] != R->fog[1]) { was[0] = R->fog[0]; was[1] = R->fog[1]; pvr_fog_table_linear(was[0]/DEEP, was[1]/DEEP); }
     pvr_set_shadow_scale(true, R->shade); How h = { unit, zero, 1, 1, 255, 0xffffffff, n*.055f, R->wind }; float m[9]; static uint8_t in[1024], ii[512], near[1024];
-    float fine = R->lamp[3] > 0 ? 1300 : FINE;
+    float fine = R->lamp[3] > 0 ? 1050 : FINE;
     for (uint32_t i = 0; i < H->still; i++) { int k = still[i][0]; in[i] = R->open[i >> 3] >> (i & 7) & 1 ? seen(&S[k].x, S[k].radius) : 0; float x = S[k].x-E[0], y = S[k].y-E[1], z = S[k].z-E[2]; float d = x*x+y*y+z*z, w = still[i][3]+S[k].radius; near[i] = d < (fine+S[k].radius)*(fine+S[k].radius); if (still[i][3] > 0 && d > w*w) in[i] = 0; }
     for (int i = 0; i < R->items; i++) ii[i] = I[i].flags & 1 ? 0 : seen(&I[i].x, S[I[i].solid & 0x7fff].radius*I[i].size/256.f);
     at_rest = 0; pvr_scene_begin();

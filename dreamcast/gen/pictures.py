@@ -71,5 +71,6 @@ def all_of():
     P = {}
     for n, f in dict(tiles=tiles, plaster=plaster, stones=stones, bricks=bricks, waves=waves, fruit=fruit, rock=rock, glyphs=glyphs, sand=sand).items(): P[n], P[n+'^'] = f()
     P.update(planks=planks(), openings=openings(), stripes=stripes(), cloth=cloth(), leaves=leaves(), cloud=sky_cloud(), caustic=caustic(), shaft=shaft(), panes=nightpanes(), glow=dot(128, lambda r, a: np.clip(1-r, 0, 1)**2.4), ball=dot(64, lambda r, a: (.92-r)*14), drop=dot(32, lambda r, a: (.85-r)*3), foam=dot(64, lambda r, a: np.clip(1-r, 0, 1)**1.2*(.75+.25*noise(64, 5, 1.2))), ring=dot(64, lambda r, a: np.exp(-((r-.78)/.09)**2)*(.7+.3*np.sin(a*5))))
-    for w in ('pink', 'blue', 'gold'): a = Image.open(f'assets/skin-{w}.png').convert('RGB'); P[w] = np.asarray(a if w == 'pink' else a.resize((256, 256), Image.LANCZOS)).astype(float)
+    for w in ('pink', 'blue', 'gold', 'plum'): a = Image.open(f'assets/skin-{w}.png').convert('RGB'); P[w] = np.asarray(a if w == 'pink' else a.resize((256, 256), Image.LANCZOS)).astype(float)
+    for w in 'urchin crab puffer jelly hermit cuttle octopus star hunter boss kingcrab kraken moray arm eel'.split(): a = Image.open(f'assets/skin-{w}.png').convert('RGB'); P[w+'+'] = np.asarray(a).astype(float); P[w] = np.asarray(a.resize((256, 256) if w in ('boss', 'kingcrab', 'kraken', 'moray') else (128, 128), Image.LANCZOS)).astype(float)
     return P

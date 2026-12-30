@@ -1,5 +1,5 @@
 """Noon, under water: down to the wreck, and the great manta that shows the way."""
-from places import *
+from places import *; from cast import *
 SUN = norm(V(-.30, .90, -.32)); WARM, COLD, HAZE = (220, 246, 236), (70, 128, 168), (22, 104, 146); BARS = 14; SHADE = (92, 146, 180); GROUND = (90, 170, 170)
 WORDS = [(1.8, 3.6, 'UNDER THE HARBOUR'), (7.7, 9.4, 'THE GREAT MANTA')]
 SKY = [(-90, (10, 60, 96)), (-8, (20, 96, 138)), (0, (22, 104, 146)), (16, (34, 132, 172)), (40, (76, 184, 208)), (64, (150, 226, 232)), (90, (226, 250, 244))]
@@ -59,8 +59,8 @@ def stand(add):
     for i in range(120):
         z = r.uniform(-9500, 700); x = r.choice([-1, 1])*r.uniform(230, 1500); 
         if abs(x-SHIP[0]) < 700 and abs(z-SHIP[2]) < 1000: continue
-        k = r.integers(4); m = Mesh(); m.add(coral(r, k), V(x, bed(x, z)-6, z), rot(0, r.uniform(0, 1024)), r.uniform(.8, 1.9)); add(m)
-    for i in range(70): z = r.uniform(-9500, 900); x = r.choice([-1, 1])*r.uniform(300, 1700); m = Mesh(); [m.add(weed(r.uniform(150, 420)), V(x+r.uniform(-60, 60), bed(x, z)-10, z+r.uniform(-60, 60)), rot(0, r.uniform(0, 512))) for _ in range(3)]; add(m)
+        k = r.integers(4); m = Mesh(); m.add(coral(r, k), V(x, bed(x, z)-6, z), rot(0, r.uniform(0, 1024)), r.uniform(.8, 1.9)); add(m, reach=3300)
+    for i in range(70): z = r.uniform(-9500, 900); x = r.choice([-1, 1])*r.uniform(300, 1700); m = Mesh(); [m.add(weed(r.uniform(150, 420)), V(x+r.uniform(-60, 60), bed(x, z)-10, z+r.uniform(-60, 60)), rot(0, r.uniform(0, 512))) for _ in range(3)]; add(m, reach=3300)
     for i in range(16): z, x = r.uniform(-9000, 0), r.choice([-1, 1])*r.uniform(900, 2300); w, h = r.uniform(130, 330), r.uniform(120, 460); m = lathe([(w, -60), (w*.95, h*.3), (w*.7, h*.8), (w*.3, h), (1, h*1.03)], 9, Way(SHADED, 'rock', 'rock^'), (190, 206, 206), (3, 1/230)); n = r.uniform(.75, 1.2, len(m.v)); m.v = [p*V(q, 1, q)+V(x, bed(x, z), z) for p, q in zip(m.v, n)]; m.n = [None]*len(m.v); add(m, (ball_hull(V(x, bed(x, z)+h*.4, z), V(w*.8, h*.55, w*.8), 7, 4)), 500)
     m = Mesh(); m.add(galleon(), SHIP, LEAN); H = [(-300, -100, -500), (300, -100, -500), (300, -100, 700), (-300, -100, 700), (-300, 330, -800), (300, 330, -800), (270, 440, 860), (-270, 440, 860)]; add(m, ([SHIP+LEAN@V(*p) for p in H], FLAT), 700)
     for z in (-10400,):       # the gate of the temple, in the rock
@@ -73,12 +73,35 @@ def stand(add):
         for x in (-520, 400): box(m, (x, -200, z-60), (x+120, 1000, z+170), G, (220, 230, 220), 1/240)
         box(m, (-600, 1000, z-60), (600, 1190, z+190), G, (220, 230, 220), 1/240); [box(m, (-430-i*50, -200, z+170+i*110), (430+i*50, 120-i*40, z+280+i*110), Way(SHADED, 'rock', 'rock^'), (200, 210, 206), 1/240) for i in range(3)]; m.quad([(-420, -200, z-900), (420, -200, z-900), (420, 1100, z-900), (-420, 1100, z-900)], Way(0), (3, 12, 20)); [m.quad(q, R, c_) for q, c_ in (([(-420, -200, z), (-420, -200, z-900), (-420, 1100, z-900), (-420, 1100, z)][::-1], (60, 80, 90)), ([(420, -200, z), (420, -200, z-900), (420, 1100, z-900), (420, 1100, z)], (60, 80, 90)), ([(-420, 60, z), (420, 60, z), (420, 60, z-900), (-420, 60, z-900)], (60, 80, 90)))]; add(m)
 def solids(S, G):
-    for w in ('pink', 'blue', 'gold'): fg.friend(S, w)
-    fg.hulls(G); S['SKY'] = dome(SKY, SUN, (240, 255, 250), .8, 10, (-60, -8, 0, 8, 18, 30, 44, 60, 76, 90)); S['FISH'], S['FISH~'] = fish(); S['MANTA'], S['MANTA~'] = manta(); sprites(S); S['*shaft'] = square('shaft', ADD | NOFOG)
+    for w in ('pink', 'blue', 'gold', 'plum'): fg.friend(S, w)
+    fg.hulls(G); cast(S, G, 'boss', 'moray', 'jelly', 'star', 'cuttle', 'crab', 'urchin', 'puffer', 'octopus', 'hermit', 'hunter', large=('boss', 'moray'), near=('boss', 'moray')); eel(S, 250); S['SKY'] = dome(SKY, SUN, (240, 255, 250), .8, 10, (-60, -8, 0, 8, 18, 30, 44, 60, 76, 90)); S['FISH'], S['FISH~'] = fish(); S['MANTA'], S['MANTA~'] = manta(); sprites(S); S['*shaft'] = square('shaft', ADD | NOFOG)
     G['MANTA'] = ([(-800, 0, 130), (-300, 0, -220), (300, 0, -220), (800, 0, 130), (260, 0, 260), (-260, 0, 260), (0, 60, 0), (0, -50, 0)], [(i, (i+1) % 6, q) for i in range(6) for q in (6, 7)])
+HOLE = SHIP+LEAN@V(0, 330, 880); DEEP_ONE = keys([(9.4, (2300, 900, -9500)), (10.5, (820, 640, -9400)), (11.3, (420, 620, -9750)), (12.2, (300, 560, -10350)), (13, (220, 500, -11250)), (14.5, (140, 470, -12100))], 14)
+def sealife():
+    r = np.random.default_rng(77); o = []
+    for i in range(44):
+        z = -300-i*205; f = 1 if i % 2 else -1; x = f*r.uniform(230, 620)
+        if abs(x-SHIP[0]) < 620 and abs(z-SHIP[2]) < 1000: x = -r.uniform(700, 1000)
+        o.append((('jelly', 'star', 'cuttle', 'crab', 'jelly', 'urchin', 'puffer', 'octopus', 'jelly', 'hermit', 'hunter')[i % 11], x, z, r.uniform(1., 1.5), r.uniform(0, 6.28)))
+    return o
+def natives(s, b, t, P, life):
+    """Jellyfish, cuttlefish and the rest; the moray that lives in the wreck; the anglerfish that waits at the gate."""
+    w = t/60
+    for n, x, z, k, f in life:
+        if abs(z-P[2]+300) > 2300: continue
+        ground = bed(x, z)
+        if n in ('star', 'crab', 'urchin', 'octopus', 'hermit'): at = V(x+(60*np.sin(w*.8+f) if n in ('crab', 'hermit') else 0), ground+58*k+(8*abs(np.sin(w*5+f)) if n != 'star' else 0), z); R = fg.facing(norm((P-at)*V(1, 0, 1)))@(rot(-150) if n == 'star' else np.eye(3)); q = swing(w*5+f)
+        elif n == 'jelly': at = V(x*.8+50*np.sin(w*.5+f), ground+360+130*np.sin(f)+70*np.sin(w*1.4+f), z); R = rot(0, 60*np.sin(w*.4+f), 40*np.sin(w*.9+f)); q = swing(w*2.8+f)
+        else: v = V(np.cos(w*.6+f), 0, -np.sin(w*.6+f)); at = V(x+150*np.sin(w*.6+f), ground+330+60*np.sin(w+f), z+150*np.cos(w*.6+f)); R = fg.facing(v+V(0, .2*np.sin(w+f), 0) if n != 'hunter' else norm(P-at)); q = swing(w*6+f)
+        who(s, n, at, R, k, q, 500*k, shadow=0 if n == 'jelly' else 500)
+    if 3.6 < b < 7:
+        e = ease((b-3.9)/.6)*(1-ease((b-6)/.6)); d = norm(P+V(0, 150, -100)-HOLE); side = V(d[2], 0, -d[0]); at = HOLE+d*(760*e-160)+side*70*np.sin(w*2.1)*e+V(0, 50*np.sin(w*1.7)*e, 0); R = fg.facing(norm(d+side*.35*np.cos(w*2.1)*e)); who(s, 'moray', at, R, 4, swing(w*4.2), 3000, 700); s.put('EEL', at-R@V(0, 6, 34)*4, R, 4, swing(w*3.4))
+    if b > 9.4:
+        at = DEEP_ONE(b)+V(0, 26*np.sin(w*1.5), 0); R = fg.facing(norm((P+V(0, 60, 400)-at)), roll=.12*np.sin(w*1.2)); who(s, 'boss', at, R, 3.3, swing(w*4), 4000, 900); q = at+R@LURE*3.3; f = 1+.12*np.sin(w*9); s.spot('*glow', q, 330*f, None, (255, 236, 150), 190); s.spot('*glow', q, 100*f, None, (255, 255, 230), 255)
+LURE = V(0, 84, 86)
 def play(s, boxes):
     cam = Eye([(0, 196), (1.5, 160), (3, 206), (4.2, 250), (5, 232), (5.8, 205), (6.6, 190), (7.3, 176), (8.2, 168), (9.2, 158), (10, 168), (11, 182), (14, 180)], [(0, 560), (1.5, 460), (3, 480), (4.4, 620), (5.4, 800), (6.4, 640), (7.4, 640), (8.3, 640), (9.4, 520), (11, 560), (14, 620)], [(0, 210), (1.5, 160), (3, 110), (4.4, 60), (5.4, 330), (6.4, 260), (7.2, 70), (8.4, 20), (9.4, 40), (11, 120), (14, 90)], 13)
-    r = np.random.default_rng(5); shoal = [(j, *r.normal(0, 1, 3), r.uniform(.8, 1.3), r.uniform(0, 6.28)) for j in range(4) for _ in range(30)]; G = lambda p: bed(p[0], p[2])
+    life = sealife(); r = np.random.default_rng(5); shoal = [(j, *r.normal(0, 1, 3), r.uniform(.8, 1.3), r.uniform(0, 6.28)) for j in range(4) for _ in range(20)]; G = lambda p: bed(p[0], p[2])
     def school(j, w): return [V(300*np.sin(w*.35), 520+90*np.sin(w*.5), -1500+520*np.cos(w*.35)), V(-200+760*np.sin(w*.3+1), 640+120*np.sin(w*.4), -4300+820*np.cos(w*.3+1)), V(300+620*np.sin(-w*.33), 420+80*np.sin(w*.6), -6300+520*np.cos(-w*.33)), V(500*np.sin(w*.28+4), 640+100*np.sin(w*.4), -8600+600*np.cos(w*.28+4))][j]
     for t in range(BARS*BAR):
         b = t/BAR; w = t/60; P = TRACK(b); D = norm(TRACK(b+.05)-TRACK(b-.05)); ray = RAY(max(b, 5.6)); dr = norm(RAY(b+.05)-RAY(b-.05)) if b > 5.7 else V(1, 0, 0); look = ease((b-6.7)/.8)*(1-ease((b-9.4)/1.2))*.5; C = P*(1-look)+ray*look; eye = cam(b, C); eye[1] = max(eye[1], G(eye)+70)
@@ -86,10 +109,11 @@ def play(s, boxes):
             if (eye > lo).all() and (eye < hi).all(): eye[1] = hi[1]
         s.row(eye, C, SUN, WARM, (126, 176, 204), HAZE, (500, 5600), .62, roll=.05*np.sin(b*1.1), veil=stage_of(b, BARS, .5, .6), drift=t/1500, wind=1.2); s.sky('SKY')
         for i in range(9): x, z = -1700+i*430+120*np.sin(i*5), eye[2]-900-((i*917) % 2600); s.put('*shaft', V(x, 1100, z), np.array([[1, .28, 0], [0, 1, 0], [0, 0, 1.]])@np.diag([1, 6.2, 1.])/3., 3*(190+60*np.sin(i*3))/64, 0, (150, 230, 230), 46+26*np.sin(w*.7+i*2))
-        for i, (who, off, k) in enumerate((('pink', V(0, 0, 0), 1), ('blue', V(210, 40, -150), .9), ('gold', V(-200, -40, -90), .9))):
+        for i, (who, off, k) in enumerate((('pink', V(0, 0, 0), 1), ('blue', V(210, 40, -150), .9), ('gold', V(-200, -40, -90), .9), ('plum', V(20, -110, -260), .9))):
             q = b-i*.05; p = TRACK(q); d = norm(TRACK(q+.05)-TRACK(q-.05)); right = norm(np.cross(d, (0, 1, 0))); at = p+right*off[0]*(1+.25*np.sin(w*.8+i))+V(0, off[1]+14*np.sin(w*1.6+i*2), 0)-d*off[2]*(b < 12.5 or 1); at[1] = max(at[1], G(at)+95); R = fg.facing(d, roll=.25*np.sin(w*.9+i))@rot(150); kick = 130*np.sin(w*8+i*2)
             fg.axolotl(s, at, R, who, k, t+i*11, legs=(170+kick*.6, 170-kick*.6), arms=(120+kick, 120-kick), out=(120, 120), flutter=1.6, sun=.9, shadow=(h := at[1]-G(at)+160) < 760 and h or 0)
             for j in range(4): a = (w*.55+j*.25+i*.4) % 1; c = TRACK(q-a*.35); s.spot('*drop', c+right*off[0]+V(12*np.sin(j*9+w*4), 60+off[1]+260*a, 40*j)-d*off[2], 5+7*a, None, (214, 250, 255), 190*(1-a))
+        natives(s, b, t, P, life)
         for j, x, y, z, k, ph in shoal:
             c = school(j, w+ph*.05); at = c+V(x*150, y*70, z*150)+V(20*np.sin(w*2+ph), 14*np.sin(w*1.7+ph*2), 0)
             if np.linalg.norm(at-eye) > 2700: continue

@@ -51,7 +51,7 @@ def giant(S):
         return o
     for n, p in dict(BODY='', GILL='-gill', ARM='-arm', LEG='-leg', TAIL='-tail').items(): S[f'stone_{n}'] = rock(model(f'assets/models/{"o" if n == "BODY" else "lite"}-pink{p}.obj', Way(LIT))); S[f'stone_{n}.'] = rock(model(f'assets/models/lite-pink{p}.obj', Way(LIT)))
     for n in ('GILL', 'ARM'): S[f'stone_{n}_L'], S[f'stone_{n}_L.'] = fg.turned(S[f'stone_{n}']), fg.turned(S[f'stone_{n}.'])
-    v = np.array(model('assets/models/o-pink.obj', Way(LIT)).v[:506]); giant.mid, giant.r = (v.min(0)+v.max(0))/2, (v.max(0)-v.min(0))/2; S['EYE'] = bubble(10, 5, Way(LIT | NOFOG)); 
+    v = np.array(model('assets/models/o-pink.obj', Way(LIT)).v[:506]); giant.mid, giant.r = (v.min(0)+v.max(0))/2, (v.max(0)-v.min(0))/2; S['EYE'] = bubble(8, 4, Way(LIT | NOFOG)); 
     m = Mesh(); A = np.linspace(-.9, .9, 9); m.grid([[V(np.sin(a)*.30, -.22-np.cos(a)*.16-w, 1.02-.10*abs(a)) for a in A] for w in (.05, 0)], [[(38, 30, 34)]*9]*2, [[(0, 0)]*9]*2, Way(TWOSIDED)); S['SMILE'] = m
 def giant_at(s, at, R, size, t, look=(0, 0), awake=1., glow=(120, 255, 220), smile=0., far=6000, **kw):
     """awake: how open its eyes are; at: its middle, as for the others."""

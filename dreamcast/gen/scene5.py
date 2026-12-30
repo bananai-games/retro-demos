@@ -1,5 +1,5 @@
 """Sunset: a little train over the sea, and a giant that runs after it, because it wants to play."""
-from places import *
+from places import *; from cast import *
 SUN = norm(V(-.80, .24, -.55)); WARM, COLD, HAZE = (255, 190, 120), (150, 122, 160), (250, 176, 140); BARS = 13; SHADE = (196, 150, 176); GROUND = (240, 150, 110)
 WORDS = [(1.4, 3.0, 'CATCH THE TRAIN'), (9.6, 11.4, 'IT ONLY WANTS TO PLAY')]
 SKY = [(-90, (120, 90, 120)), (-3, (240, 150, 120)), (0, (255, 178, 124)), (5, (255, 160, 110)), (13, (240, 128, 124)), (26, (170, 108, 160)), (48, (84, 76, 150)), (90, (40, 44, 110))]
@@ -55,9 +55,15 @@ def car(c):
     for a, b in (((-54, 84, -96), (-42, 90, 96)), ((42, 84, -96), (54, 90, 96))): box(m, a, b, L, w)
     box(m, (-6, 26, 92), (6, 34, 116), L, (60, 50, 60)); return m.shine()
 def solids(S, G):
-    for w in ('pink', 'blue', 'gold'): fg.friend(S, w)
-    fg.hulls(G); giant(S); sprites(S); gulls(S); S['SKY'] = dome(SKY, SUN, (255, 226, 150), .9, 9); S['ENGINE'], S['CAR_0'], S['CAR_1'], S['CAR_2'] = engine(), car((60, 150, 200)), car((250, 180, 60)), car((90, 180, 110)); S['WHEEL'] = lathe([(1, -4), (15, -4), (17, -4), (17, 4), (15, 4), (1, 4)], 10, Way(LIT), [(200, 80, 60), (200, 80, 60), (90, 76, 84), (90, 76, 84), (200, 80, 60), (200, 80, 60)]); G['ENGINE'], G['CAR'] = block((-50, 24, -130), (50, 150, 112)), block((-52, 24, -94), (52, 88, 94)); S['BALL'] = bubble(14, 9, Way(LIT, 'stripes'))
+    for w in ('pink', 'blue', 'gold', 'plum'): fg.friend(S, w)
+    fg.hulls(G); cast(S, G, 'kraken', near=('kraken',), large=('kraken',)); arms(S, 330); L = {}; arms(L, 330, kind='lite'); S['ARM_UP'], S['ARM_UP~'] = L['ARM_UP'], L['ARM_UP~']; giant(S); sprites(S); gulls(S); S['SKY'] = dome(SKY, SUN, (255, 226, 150), .9, 9); S['ENGINE'], S['CAR_0'], S['CAR_1'], S['CAR_2'], S['CAR_3'] = engine(), car((60, 150, 200)), car((250, 180, 60)), car((90, 180, 110)), car((150, 100, 200)); S['WHEEL'] = lathe([(1, -4), (15, -4), (17, -4), (17, 4), (15, 4), (1, 4)], 10, Way(LIT), [(200, 80, 60), (200, 80, 60), (90, 76, 84), (90, 76, 84), (200, 80, 60), (200, 80, 60)]); G['ENGINE'], G['CAR'] = block((-50, 24, -130), (50, 150, 112)), block((-52, 24, -94), (52, 88, 94)); S['BALL'] = bubble(14, 9, Way(LIT, 'stripes'))
     m = Mesh(); x = np.linspace(-17000, 17000, 46); q = np.random.default_rng(3); y = 1300*np.clip(np.interp(x, np.linspace(-17000, 17000, 16), q.uniform(.05, 1, 16)), 0, 1)*np.clip((abs(x+9500)-1500)/3500, 0, 1); m.grid([[V(a, -60, -17500) for a in x], [V(a, b, -17500) for a, b in zip(x, y)]], [[(250, 172, 136)]*46, [(196, 116, 136)]*46], [[(0, 0)]*46]*2, Way(NOFOG)); S['ISLES'] = m; m = Mesh(); m.add(boat((236, 110, 90))); m.add(sail(), V(0, 90, 137)); S['SAILS'] = m
+def kraken_at(s, at, face, up, w, size=8., tall=6.4, glad=0.):
+    """up: how far out of the sea; at: on the water."""
+    if up < .02: return
+    low = -1000*(1-up); R = fg.facing(face)@rot(20*np.sin(w*1.3), 0, 30*np.sin(w*1.7)); side = R[:, 0]; who(s, 'kraken', at+V(0, 600+low+30*np.sin(w*2.2), 0), R, size, swing(w*3), 5200, 900)
+    for i in range(4):
+        f = 1 if i & 1 else -1; o = 560+(i >> 1)*330; p = at+side*f*o+V(0, 40+low*(1+.25*(i >> 1)), 0)+R[:, 2]*(-60 if i > 1 else 120); T = np.stack([-side*f if i < 2 or glad else side*f, V(0, 1, 0), np.cross(-side*f if i < 2 or glad else side*f, V(0, 1, 0))], 1); s.put('ARM_UP' if i > 1 or glad else 'ARM_OVER', p, T@rot(0, 60*np.sin(w+i), 0), tall/2.2*(1-.12*(i >> 1)), swing(w*2.6+i*1.5)); q = (w*.9+i*.25) % 1; s.spot('*foam', V(p[0], 20, p[2]), 170+260*q, 80+60*q, (255, 226, 210), 200*(1-q)*min(1, up*3))
 def play(s, boxes):
     cam = Eye([(0, -40), (1.2, -30), (2.4, -78), (3.6, -140), (4.6, -196), (5.6, -170), (6.6, -118), (7.6, -58), (8.4, -20), (9.4, -34), (10.4, -14), (11.6, -36), (13, -70)], [(0, 760), (1.2, 560), (2.4, 700), (3.6, 820), (4.6, 660), (5.6, 760), (6.6, 1500), (7.6, 1500), (8.4, 1000), (9.4, 1500), (10.4, 1700), (11.6, 1500), (13, 2200)], [(0, 260), (1.2, 110), (2.4, 190), (3.6, 330), (4.6, 260), (5.6, 200), (6.6, 330), (7.6, 160), (8.4, 150), (9.4, 190), (10.4, 320), (11.6, 260), (13, 620)], 12)
     r = np.random.default_rng(2)
@@ -69,12 +75,14 @@ def play(s, boxes):
         for i in range(12): h = i*.61+.3; e = (.10, .19, .30, .15)[i % 4]; d = V(np.sin(h)*np.cos(e), np.sin(e), np.cos(h)*np.cos(e)); s.spot('*cloud', eye+d*17000, 5600+900*(i % 3), 1500+300*(i % 2), tuple(np.array((255, 170, 150))*(1-(k := max(0, d@SUN)))+np.array((255, 220, 150))*k), 215)
         for i in range(9): q = 700+i*1500; s.spot('*glow', V(eye[0]+SUN[0]/abs(SUN[2])*q, 4, eye[2]-q), 90+q*.10, 30+q*.012, (255, 190, 110), 120+60*np.sin(w*3+i*2))
         spin = z*1024/(2*np.pi*17); place = lambda k: (line(z+k), fg.facing(-norm(line(z+k-60)-line(z+k+60)))); rock = lambda i: V(0, 2.5*abs(np.sin(w*9+i)), 0); toot = b % 1
-        p, M = place(0); s.put('ENGINE', p+rock(0), M); s.shadow('ENGINE', p, M, 1, 900); W = lambda p, M, zs, k: [s.put('WHEEL', p+M@V(x, 17, q), M@rot(0, 0, 256)@rot(0, spin, 0), k) for x in (-37, 37) for q in zs]; W(p, M, (-96, -40, 40), 1.)
-        for i, (who, c) in enumerate((('pink', 0), ('blue', 1), ('gold', 2))):
+        p, M = place(0); s.put('ENGINE', p+rock(0), M); s.shadow('ENGINE', p, M, 1, 900); W = lambda p, M, zs, k: [s.put('WHEEL', p+M@V(x, 17, q), M@rot(0, 0, 256)@rot(0, spin, 0), k) for x in (-37, 37) if x < 0 or np.linalg.norm(p-eye) < 420 for q in zs]; W(p, M, (-96, -40, 40), 1.)
+        for i, (who, c) in enumerate((('pink', 0), ('blue', 1), ('gold', 2), ('plum', 3))):
             p, M = place(232+i*212); s.put(f'CAR_{c}', p+rock(i+1), M); s.shadow('CAR', p, M, 1, 700); W(p, M, (-58, 58), .9); to = A+V(0, 260, 0)-p; back = b > 3.8; f = norm(to*V(1, .25, 1)) if back else V(0, 0, -1); wave = 60*np.sin(w*8+i); glad = b > 8.6; fear = 3*np.sin(w*31+i) if back and not glad else 0
-            fg.axolotl(s, p+M@V(0, 98+(22*abs(np.sin(w*7+i)) if glad else 0), 0)+V(fear, 0, 0)+rock(i+1), fg.facing(f), who, 1 if i == 0 else .92, t+i*9, legs=(40, 40), out=(330+wave, 330-wave) if back else (60, 60), arms=(0, 0), sun=1, shadow=600 if i == 0 else 0, far_at=700)
+            fg.axolotl(s, p+M@V(0, 98+(22*abs(np.sin(w*7+i)) if glad else 0), 0)+V(fear, 0, 0)+rock(i+1), fg.facing(f), who, 1 if i == 0 else .92, t+i*9, legs=(40, 40), out=(330+wave, 330-wave) if back else (60, 60), arms=(0, 0), sun=1, shadow=600 if i == 0 else 0, far_at=430)
         for i in range(12):
             a = (w*1.3+i/12) % 1; k = a/1.3; zz = AT(b-k*60/112)-100; q = line(zz)+V(30*np.sin(i*7)*a, 196+330*a**.8, 0); s.spot('*foam', q, 26+190*a, None, (255, 226, 214), 190*(1-a)**1.2, i)
+        if .75 < b < 3: up = ease((b-.85)/.55)*(1-ease((b-2.45)/.4)); zk = z+np.interp(b, [.8, 1.6, 2.6], [1300, 950, 800]); kraken_at(s, V(BEND(zk)+650, 0, zk), norm(V(-.8, 0, -.7)), up, w, 6, 6.4)
+        if 10.2 < b < 12.7: up = ease((b-10.35)/.5)*(1-ease((b-12.2)/.45)); zk = z+900; kraken_at(s, V(BEND(zk)+720, 0, zk), norm(V(-.5, 0, -.9)), up, w, 5.4, 6, 1)
         if b > 2.6:
             D = norm(line(Zg-200)-line(Zg+200)); smile = ease((b-9.0)/.6); beat = np.sin(gp); play_ = ease((b-9.2)/.5); turn = -110*play_; R = fg.facing(D)@rot(40*(1-play_), turn, 22*beat); arms = (-210*beat*(1-play_), 210*beat*(1-play_)); up = 110+play_*(280+60*np.sin(gp*2))
             giant_at(s, A, R, 6.6, t*.35, awake=1, smile=smile, glow=(120, 255, 220) if smile < .5 else (255, 230, 120), legs=(210*beat, -210*beat), arms=arms, out=(up, up), flutter=.5, sun=1, shadow=700 if b > 5 else 0)

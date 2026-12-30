@@ -71,7 +71,7 @@ def stand(add):
     add(m); p = Mesh(); p.add(palm := model('assets/models/palm.obj', Way(SHADED), None)); 
     for x, z, k in ((-700, -6900, 2.6), (620, -6960, 2.4), (1900, -6900, 2.8)): m = Mesh(); m.add(palm, V(x, 28, z), rot(0, x), k); add(m)
 def solids(S, G):
-    for w in ('pink', 'blue', 'gold'): fg.friend(S, w)
+    for w in ('pink', 'blue', 'gold', 'plum'): fg.friend(S, w)
     fg.hulls(G); S['SKY'] = dome(); S['BOAT'], S['BOAT_B'], S['SAIL'], S['SAIL_B'] = boat(), boat((60, 130, 200)), sail(), sail(c=(255, 190, 150)); S['GULL'], S['GULL~'] = gull(); S['GULL.'], S['GULL.~'] = gull(1); S['SHEET'] = cloth_of(104, 150, Way(LIT | WAVE | TWOSIDED, 'cloth')); G['SHEET'] = ([(-52, -146, 1.5), (52, -146, 1.5), (52, 0, 1.5), (-52, 0, 1.5), (-52, -146, -1.5), (52, -146, -1.5), (52, 0, -1.5), (-52, 0, -1.5)], [(0, 1, 2), (0, 2, 3), (4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)])
     for n in ('glow', 'ball', 'cloud', 'drop', 'foam', 'ring'): S['*'+n] = square(n, n in ('glow', 'ball'))
     ring = Mesh(); ring.quad([(-64, 0, 64), (64, 0, 64), (64, 0, -64), (-64, 0, -64)], Way(BLEND | ALPHA | CLAMP, 'ring')); S['RIPPLE'] = ring
@@ -90,25 +90,28 @@ def fall_of_shadow(p, boxes):
         n, f = np.minimum(a, b).max(), np.maximum(a, b).min()
         if 0 < n < f: t = min(t, n)
     return t
+ASIDE = V(-70, 0, 30)        # where the fourth stands at the end
 def play(s, boxes):
     ang = keys([(0, 196), (1.1, 188), (1.9, 214), (2.6, 258), (3.2, 296), (3.8, 338), (4.4, 352), (5.0, 318), (5.6, 246), (6.3, 206), (7.0, 232), (7.6, 268), (8.4, 224), (9.2, 326), (10, 344), (11, 350)], 11); dist = keys([(0, 900), (1.1, 600), (2, 470), (2.6, 430), (3.3, 400), (3.9, 360), (4.5, 380), (5.1, 560), (5.7, 780), (6.3, 600), (7, 520), (7.7, 700), (8.5, 620), (9.3, 560), (11, 540)], 11); up = keys([(0, 360), (1.1, 210), (2, 130), (2.6, 90), (3.1, 230), (3.8, 250), (4.5, 230), (5.1, 80), (5.7, 230), (6.3, 230), (7, 110), (7.7, 90), (8.5, 130), (9.3, 90), (11, 70)], 11)
-    look = keys([(0, (0, 900, -2600)), (.7, (0, 930, -500)), (1.3, (0, 1000, 700))], 8); go = 0; last = feet(0)[0]; light = 1.; follow = keys([(b/20, tuple(feet(b/20)[0]+V(0, 62, 0))) for b in range(20, 241)], 3); rng = np.random.default_rng(8); gulls = [(rng.uniform(-260, 260), rng.uniform(-420, 380), rng.uniform(0, 100), rng.uniform(-1, 1)) for _ in range(9)]
+    look = keys([(0, (0, 900, -2600)), (.7, (0, 930, -500)), (1.3, (0, 1000, 700))], 8); went = {n: [feet(0)[0], 0, 1.] for n in ('pink', 'plum')}; follow = keys([(b/20, tuple(feet(b/20)[0]+V(0, 62, 0))) for b in range(20, 241)], 3); rng = np.random.default_rng(8); gulls = [(rng.uniform(-260, 260), rng.uniform(-420, 380), rng.uniform(0, 100), rng.uniform(-1, 1)) for _ in range(9)]
     for r in range(BARS*BAR):
-        b = r/BAR; t = r; f, how, u = feet(b); d = f-last; last = f; go += np.linalg.norm(d); vel = feet(b+.02)[0]-feet(b-.02)[0]; A = f+V(0, 61, 0); q = ease((b-.75)/.6); C = look(b)*(1-q)+follow(max(1, b))*q; C[1] = max(C[1], 50); a = np.radians(ang(b)); eye = C+V(np.sin(a)*dist(b), up(b), -np.cos(a)*dist(b)); eye[1] = max(eye[1], 38); dark = max(1-ease(b/.45), ease((b-(BARS-.5))/.42)); wind = 1.
+        b = r/BAR; t = r; f, how, u = feet(b); q = ease((b-.75)/.6); C = look(b)*(1-q)+follow(max(1, b))*q; C[1] = max(C[1], 50); a = np.radians(ang(b)); eye = C+V(np.sin(a)*dist(b), up(b), -np.cos(a)*dist(b)); eye[1] = max(eye[1], 38); dark = max(1-ease(b/.45), ease((b-(BARS-.5))/.42)); wind = 1.
         s.row(eye, C+V(0, 8, 0), SUN, WARM, SHADE, HAZE, (3200, 17000), .56, roll=.05*np.sin(t/120)*(b < 8), veil=255*dark, drift=t/900, wind=wind); s.sky('SKY')
         sun = eye+SUN*15000; s.spot('*glow', sun, 7600, None, (255, 214, 140), 170); s.spot('*glow', sun, 2600, None, (255, 236, 190), 255); s.spot('*ball', sun, 620, None, (255, 250, 226), 255)
         for i in range(12): g = i*.61+.3; e = (.13, .22, .32, .18)[i % 4]; w = V(np.sin(g)*np.cos(e), np.sin(e), np.cos(g)*np.cos(e)); s.spot('*cloud', eye+w*17000, 5200+900*(i % 3), 1900+300*(i % 2), tuple(np.array((255, 232, 214))*(1-(k := .5*max(0, w@SUN)))+np.array((255, 214, 170))*k), 215)
-        swim = how == 'w'; end = how == 'e'; run = how == 'r'; light += (sunny(A, boxes)-light)*.12
-        if b > 1.0 and not (swim and u > .06 and u < .97):
-            p = go/250*1024; fwd = norm(V(vel[0], 0, vel[2])) if np.linalg.norm(vel[[0, 2]]) > .5 else V(0, 0, -1); high = 0; lean = 40; kw = dict(t=t, sun=light, shadow=d_ if (d_ := fall_of_shadow(A, boxes)+190) < 1000 else 0)
-            if run: high = abs(fg.sn(p))*14; R = fg.facing(fwd)@rot(46, 0, 20*fg.sn(p)); fg.axolotl(s, A+V(0, high-4, 0), R, legs=(200*fg.sn(p), -200*fg.sn(p)), arms=(-210*fg.sn(p), 210*fg.sn(p)), out=(20, 20), **kw)
-            elif how == 's': R = fg.facing(norm(vel)*V(1, .9, 1))@rot(-120, 0, 24*np.sin(t/7)); fg.axolotl(s, A+V(0, -20, 0), R, legs=(210, 190), arms=(-60, -60), out=(150+30*np.sin(t/6), 150-30*np.sin(t/6)), **kw)
-            elif end or b > 8.95: R = fg.facing(V(np.sin(a), 0, -np.cos(a)))@rot(0, 0, 14*np.sin(t/13)); hop = 26*abs(np.sin(t/14)); fg.axolotl(s, A+V(0, hop+8*np.sin(t/40), 0), R, legs=(20, -20), out=(210+60*np.sin(t/7), 210-60*np.sin(t/7)), **kw)
-            else:
-                flip = 0; dive = b > 6.98 and b < 7.93
-                if 5.02 < b < 6.08: flip = 1024*ease((u-.12)/.62)
-                if 6.08 <= b < 6.72: flip = -1024*ease((u-.1)/.7)
-                R = fg.facing(fwd)@rot((90+430*ease((u-.25)/.6)) if dive else 60-150*u+flip); fg.axolotl(s, A, R, legs=(150-240*u, -90+60*u), arms=(330 if dive else 60, 330 if dive else 60), out=(30 if dive else 150, 30 if dive else 150), **kw)
+        for name, lag in (('pink', 0), ('plum', .2)):
+            b = r/BAR-lag; f, how, u = feet(b); m = went[name]; m[1] += np.linalg.norm(f-m[0]); m[0] = f; vel = feet(b+.02)[0]-feet(b-.02)[0]; A = f+V(0, 61, 0)+ASIDE*(lag > 0)*ease((b-8.6)/.4); swim = how == 'w'; end = how == 'e'; run = how == 'r'; m[2] += (sunny(A, boxes)-m[2])*.12; go, light = m[1:]
+            if b > 1.0 and not (swim and u > .06 and u < .97):
+                p = go/250*1024; fwd = norm(V(vel[0], 0, vel[2])) if np.linalg.norm(vel[[0, 2]]) > .5 else V(0, 0, -1); high = 0; lean = 40; kw = dict(t=t, sun=light, shadow=d_ if (d_ := fall_of_shadow(A, boxes)+190) < 1000 else 0)
+                if run: high = abs(fg.sn(p))*14; R = fg.facing(fwd)@rot(46, 0, 20*fg.sn(p)); fg.axolotl(s, A+V(0, high-4, 0), R, name, legs=(200*fg.sn(p), -200*fg.sn(p)), arms=(-210*fg.sn(p), 210*fg.sn(p)), out=(20, 20), **kw)
+                elif how == 's': R = fg.facing(norm(vel)*V(1, .9, 1))@rot(-120, 0, 24*np.sin(t/7)); fg.axolotl(s, A+V(0, -20, 0), R, name, legs=(210, 190), arms=(-60, -60), out=(150+30*np.sin(t/6), 150-30*np.sin(t/6)), **kw)
+                elif end or b > 8.95: R = fg.facing(V(np.sin(a), 0, -np.cos(a)))@rot(0, 0, 14*np.sin(t/13)); hop = 26*abs(np.sin(t/14)); fg.axolotl(s, A+V(0, hop+8*np.sin(t/40), 0), R, name, legs=(20, -20), out=(210+60*np.sin(t/7), 210-60*np.sin(t/7)), **kw)
+                else:
+                    flip = 0; dive = b > 6.98 and b < 7.93
+                    if 5.02 < b < 6.08: flip = 1024*ease((u-.12)/.62)
+                    if 6.08 <= b < 6.72: flip = -1024*ease((u-.1)/.7)
+                    R = fg.facing(fwd)@rot((90+430*ease((u-.25)/.6)) if dive else 60-150*u+flip); fg.axolotl(s, A, R, name, legs=(150-240*u, -90+60*u), arms=(330 if dive else 60, 330 if dive else 60), out=(30 if dive else 150, 30 if dive else 150), **kw)
+        b = r/BAR
         for t0, p, k, h in PATH:       # dust where it lands, foam where it dives
             q = (b-t0)*2.6
             if 0 < q < 1 and 1.2 < t0 < 7:

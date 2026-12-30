@@ -4,11 +4,11 @@ A demo for the Dreamcast (1998). Six scenes and one song, two minutes and twenty
 summer day in a town by the sea.
 
 1. The run over the roofs: from terrace to terrace, down to the harbour.
-2. The market: a cart without brakes goes down the street, to the melons.
-3. The wreck: under water, to a sunken ship, and a great manta shows the way.
+2. The market: a cart without brakes goes down the street, to the melons, and the giant crab after it.
+3. The wreck: under water, to a sunken ship where a moray lives; a great manta shows the way, an anglerfish waits at the gate.
 4. The temple in the rock: one torch, and somebody has been asleep there for a long time.
-5. The train: over the sea at sunset, with a giant of stone running after it.
-6. The feast: lanterns, fireworks, and the giant dances too.
+5. The train: over the sea at sunset, with the kraken beside it and a giant of stone running after it.
+6. The feast: lanterns, fireworks, and everybody dances: the four friends, the enemies, the giants.
 
 60 new pictures a second, 640 by 480. Everything is real 3D, drawn while it runs.
 
@@ -21,11 +21,14 @@ summer day in a town by the sea.
 
 Scenery under the sun is lit beforehand, corner by corner; who moves is lit while it runs. In the
 temple nothing is lit beforehand: the torch lights stone and reliefs as it goes, and every shadow turns
-round it. The figures are Axo Neon's own Blender models, the giant too; all the rest is made by the
+round it. The figures are Axo Neon's own Blender models: the four axolotls, its nine enemies and its four
+giants, up to 4000 triangles each, in two poses the processor mixes; the giant of stone is an axolotl cut in
+rock. Their skins, and the larger pictures, are kept as the PowerVR unpacks them while it paints, an eighth
+of their size; without that they would not fit. All the rest is made by the
 scripts in `gen/`. No video. Made with Claude.
 
-Tried only in an emulator, Flycast, never on a real console. There, of 8960 pictures 37 are never shown,
-most of them in the temple and on the train (`python pace.py`); the processor takes 9 to 14 ms a picture
+Tried only in an emulator, Flycast, never on a real console. There, of 8960 pictures 23 are never shown,
+half of them in the temple (`python pace.py`); the processor takes 10 to 15 ms a picture
 on average, of the 16.7 there are. But Flycast does not count in full the waits for memory nor the time
 the PowerVR takes to paint, so a real console might be slower.
 
@@ -47,7 +50,7 @@ the SIL Open Font License (`assets/OFL-outfit.txt`).
 ## Where things are
 
 - `gen/scene1.py` to `gen/scene6.py`: what happens; `gen/stage.py`: how it becomes rows, one every two pictures.
-- `gen/town.py`, `gen/places.py`: houses, trees, boats, gulls, the giant, skies; `gen/figures.py`: the axolotls; `gen/pictures.py`: textures.
+- `gen/town.py`, `gen/places.py`: houses, trees, boats, gulls, the giant, skies; `gen/figures.py`: the axolotls; `gen/cast.py`: the enemies and the giants; `gen/pictures.py`: textures.
 - `assets/song.txt`: the song; `gen/song.py` reads it. `gen/disc.py`: how the disc is laid out.
 - `art/originals.py`: takes the figures out of Axo Neon's Blender files.
 

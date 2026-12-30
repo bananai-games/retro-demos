@@ -4,7 +4,7 @@ import numpy as np, struct
 from PIL import Image
 from collections import namedtuple
 LIT, BLEND, ADD, SHADED, TWOSIDED, NOFOG, WAVE, MOVES, CLAMP, ALPHA, NOMIP, CARVED = (1 << k for k in range(12))
-RGB565, ARGB4444, BUMP = 1 << 27, 2 << 27, 4 << 27
+RGB565, ARGB4444, BUMP, VQ = 1 << 27, 2 << 27, 4 << 27, 1 << 30
 V = lambda *a: np.array(a, float)
 def norm(v): v = np.asarray(v, float); return v/np.maximum(1e-9, np.linalg.norm(v, axis=-1, keepdims=True))
 def rot(x=0, y=0, z=0):
@@ -22,7 +22,8 @@ class Data:
         h, w, n = a.shape; fmt = fmt or {3: RGB565, 4: ARGB4444, 2: BUMP}[n]; levels = [a.astype(float)]
         if h == w:
             while levels[-1].shape[0] > 1: q = levels[-1]; levels.append((q[::2, ::2]+q[1::2, ::2]+q[::2, 1::2]+q[1::2, 1::2])/4)
-        b = b''.join([bytes(6)]*(h == w)+[twiddled(coded(q, fmt)) for q in levels[::-1]]); s.names[name] = len(s.pics); s.shelf.extend(bytes(-len(s.shelf) % 32)); s.pics.append(struct.pack('<2H3I', w, h, fmt, len(b), len(s.shelf))); s.shelf += b; return s.names[name]
+        if fmt == RGB565 and h == w >= 128: fmt |= VQ
+        b = squeezed(levels) if fmt & VQ else b''.join([bytes(6)]*(h == w)+[twiddled(coded(q, fmt)) for q in levels[::-1]]); s.names[name] = len(s.pics); s.shelf.extend(bytes(-len(s.shelf) % 32)); s.pics.append(struct.pack('<2H3I', w, h, fmt, len(b), len(s.shelf))); s.shelf += b; return s.names[name]
     def painted(s):
         """The colours of what is lit by the demo and has no picture: small squares of one picture, known only at the end."""
         a = np.zeros((32, 64, 3))
@@ -52,6 +53,15 @@ def coded(a, fmt):
     d = np.tile(DITHER, (h//4+1, w//4+1))[:h, :w]; f = lambda c, m: np.clip(np.round(c*m/255+d*.9), 0, m).astype(int)
     if fmt == RGB565: return (f(a[..., 0], 31) << 11 | f(a[..., 1], 63) << 5 | f(a[..., 2], 31)).astype('<u2')
     return (f(a[..., 3], 15) << 12 | f(a[..., 0], 15) << 8 | f(a[..., 1], 15) << 4 | f(a[..., 2], 15)).astype('<u2')
+def squeezed(levels):
+    """As the PowerVR unpacks it while it paints: 256 little squares of two points by two, and a byte for each place says which."""
+    tiles = lambda q: q.reshape(len(q)//2, 2, -1, 2, 3).transpose(0, 2, 1, 3, 4).reshape(-1, 12); L = [np.repeat(np.repeat(q, 2, 0), 2, 1) if len(q) == 1 else q for q in levels[::-1]]; A = tiles(levels[0]).astype('f4'); r = np.random.default_rng(1); U = A[r.permutation(len(A))[:16384]]; C = U[np.argsort(U.sum(1))[np.linspace(0, len(U)-1, 256).astype(int)]]
+    near = lambda X: np.concatenate([((X[i:i+8192]**2).sum(1)[:, None]-2*X[i:i+8192]@C.T+(C**2).sum(1)).argmin(1) for i in range(0, len(X), 8192)])
+    for _ in range(14):
+        k = near(U); n = np.bincount(k, minlength=256); e = ((U-C[k])**2).sum(1); C = np.stack([np.bincount(k, U[:, j], 256) for j in range(12)], 1)/np.maximum(n, 1)[:, None]; C = C.astype('f4'); lost = np.flatnonzero(n == 0); C[lost] = U[np.argsort(-e)[:len(lost)]]
+    book = b''.join(coded(q.reshape(2, 2, 3), RGB565).T.tobytes() for q in C); o = [book]         # in the chip's order: down first
+    for q in L: k = near(tiles(q.astype('f4'))).reshape(len(q)//2, -1); o.append(bytes(np.frombuffer(twiddled(k.astype('<u2')), '<u2').astype('u1')))
+    return b''.join(o)
 def twiddled(a):
     """In the order the chip likes best: near points near in memory."""
     h, w = a.shape; m = min(h, w); y, x = np.mgrid[:m, :m]; k = np.zeros((m, m), int); b = 0
