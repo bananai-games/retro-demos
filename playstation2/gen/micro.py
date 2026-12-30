@@ -173,16 +173,35 @@ sq.xyzw vf28, 3(vi03)
 sq.xyzw vf21, 4(vi03)
 iaddiu vi03, vi03, 5
 isubiu vi04, vi04, 1"""
+LAMP = """sub.xyz vf24, vf07, vf17
+mul.xyz vf20, vf24, vf24
+mul.xyz vf24, vf24, vf18
+mul.xyz vf21, vf08, vf18
+addy.x vf20, vf20, vf20y
+addy.x vf24, vf24, vf24y
+addy.x vf21, vf21, vf21y
+addz.x vf20, vf20, vf20z
+addz.x vf24, vf24, vf24z
+addz.x vf21, vf21, vf21z
+maxx.x vf24, vf24, vf00x
+div q, vf24x, vf20x
+mulaw.xyzw acc, vf14, vf00w
+maddax.xyzw acc, vf12, vf21x
+maddq.xyzw vf25, vf11, q
+miniw.xyzw vf25, vf25, vf06w
+ftoi0.xyzw vf25, vf25"""       # the lantern's: how it looks at it, over how far it is, twice
 def corner(pose, look, skin, screen=SCREEN): return '\n'.join([GET.format(pose=POSE if pose else ''), MIX if pose else '', PLACE, look, skin, screen, PUT])
 HALF, FIRST = 496, 32
 def most(inward, outward): return (HALF-2)//(inward+outward)
 # name: the loop, how many words of four a corner takes when it comes and when it leaves
 PROGRAMS = dict(posed=(corner(1, LIGHT, SKIN), 5, 3), plain=(corner(0, LIGHT, SKIN), 3, 3), baked=(corner(0, BAKED, SKIN).replace('itof0.xyz vf18, vf18', 'itof0.xyzw vf18, vf18').replace('lqi.xyz vf18', 'lqi.xyzw vf18'), 3, 3),
-    gleam=(corner(0, RIM, SKY), 3, 3), gleamp=(corner(1, RIM, SKY), 5, 3), glass=(corner(0, RIM, '', GLASS), 3, 3), dots=(DOT, 2, 5))
+    gleam=(corner(0, RIM, SKY), 3, 3), gleamp=(corner(1, RIM, SKY), 5, 3), glass=(corner(0, RIM, '', GLASS), 3, 3), dots=(DOT, 2, 5),
+    lamp=('\n'.join([GET.format(pose=''), LAMP, PLACE, SKIN, SCREEN, PUT]), 3, 3))
 def whole():
+    whole.lines = []
     o = ['    .vu', '    .align 4', '    .global micro_begin', 'micro_begin:']
     for n, (body, i, u) in PROGRAMS.items():
-        body = '\n'.join(l for l in body.split('\n') if 'subw.w vf24, vf00' not in l and not l.startswith('itof0.xyz vf19')); loop = packed(body, [f'ibne vi04, vi00, L_{n}', 'nop']); out = 1+i*most(i, u); print(n, len(loop), 'lines a corner,', most(i, u), 'at a time')
+        body = '\n'.join(l for l in body.split('\n') if 'subw.w vf24, vf00' not in l and not l.startswith('itof0.xyz vf19')); loop = packed(body, [f'ibne vi04, vi00, L_{n}', 'nop']); out = 1+i*most(i, u); print(n, len(loop), 'lines a corner,', most(i, u), 'at a time'); whole.lines.append(len(loop))
         o += [f'    .global micro_{n}', f'micro_{n}:', text([['nop', q] for q in BEGIN.split('\n')]+[['nop', 'lq vf31, 21(vi00)'], ['nop[e]', 'nop'], ['nop', 'nop']]), f'B_{n}:', text([['nop', q] for q in ('xtop vi02', 'lq vf16, 15(vi00)', 'ilw.x vi04, 0(vi02)', f'iaddiu vi03, vi02, {out}', f'iaddiu vi07, vi02, {out}', 'iaddiu vi02, vi02, 1', 'nop', 'nop', 'iadd vi01, vi04, vi10', 'sqi vf16, (vi03++)', 'isw.x vi01, 0(vi07)', 'nop')]), f'L_{n}:', text(loop), text([['nop', 'xgkick vi07'], ['nop[e]', 'nop'], ['nop', 'nop'], ['nop', f'b B_{n}'], ['nop', 'nop']])]
     return '\n'.join(o+['    .align 4', '    .global micro_end', 'micro_end:', ''])
-if __name__ == '__main__': open('build/micro.vsm', 'w', newline='\n').write(whole())
+if __name__ == '__main__': open('build/micro.vsm', 'w', newline='\n').write(whole()); open('build/lines.h', 'w', newline='\n').write('static const u8 LINES[8] = { '+', '.join(map(str, whole.lines))+' };\n')

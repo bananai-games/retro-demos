@@ -5,7 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); EMU = HERE+'/../tools/ps2/pcs
 class Ps2:
     def __init__(s, elf='build/demo.elf', log='build/pcsx2.log', extra=()):
         if os.path.exists(log): os.remove(log)
-        s.log = log; s.p = subprocess.Popen([EMU, '-batch', '-nogui', '-fastboot', *extra, '-elf', os.path.abspath(elf), '-logfile', os.path.abspath(log)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); atexit.register(s.close); s.k = None
+        s.log = log; s.p = subprocess.Popen([EMU, '-batch', '-nogui', '-fastboot', *extra, '-elf', os.path.abspath(elf), os.path.abspath('build/demo.iso'), '-logfile', os.path.abspath(log)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); atexit.register(s.close); s.k = None
         for _ in range(100):
             time.sleep(.2)
             try: s.k = socket.create_connection(('127.0.0.1', PORT), 2); break

@@ -26,4 +26,4 @@ def build(bars):
     data = b''.join(q[1] for q in snd); at, S = 0, b''
     for q in snd: S += struct.pack('<3I', at, len(q[1]), 0); at += len(q[1])
     a = 64; b = a+len(S)+(-len(S) % 16); c = b+len(ev); c += -c % 64; o = bytearray(c); o[:32] = struct.pack('<8I', 0, 0, len(snd), a, n, b, c, len(data)); o[a:a+len(S)] = S; o[b:b+len(ev)] = ev; o += data; o += bytes(-len(o) % 128); open('build/song.bin', 'wb').write(o); print('song:', n, 'notes,', len(data)//1024, 'KB of sounds,', len(o)//1024, 'KB in all'); assert len(o) < 1500000
-if __name__ == '__main__': build(12)
+if __name__ == '__main__': build(82)

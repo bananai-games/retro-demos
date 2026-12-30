@@ -11,8 +11,8 @@ mipsel-none-elf-strip --strip-unneeded --remove-section=.pdr --remove-section=.c
 iopfixup --rb --irx1 --allow-zero-text -o build/song.irx build/song.strip
 cp $PS2SDK/iop/irx/libsd.irx build/libsd.irx
 dvp-as build/micro.vsm -o build/micro.o
-mips64r5900el-ps2-elf-gcc -D_EE -G0 -O3 $CLOCKS -ffast-math -Wall -Wno-misleading-indentation -I$PS2SDK/ee/include -I$PS2SDK/common/include -c src/main.c -o build/main.o
+mips64r5900el-ps2-elf-gcc -D_EE -G0 -O3 $CLOCKS -ffast-math -Wall -Wno-misleading-indentation -I$PS2SDK/ee/include -I$PS2SDK/common/include -Ibuild -c src/main.c -o build/main.o
 mips64r5900el-ps2-elf-gcc -G0 -c src/data.S -o build/data.o
-mips64r5900el-ps2-elf-gcc -T$PS2SDK/ee/startup/linkfile -L$PS2SDK/ee/lib -Wl,-zmax-page-size=128 -o build/demo.elf build/main.o build/data.o build/micro.o -lgraph -lpatches -lm -lkernel
+mips64r5900el-ps2-elf-gcc -T$PS2SDK/ee/startup/linkfile -L$PS2SDK/ee/lib -Wl,-zmax-page-size=128 -o build/demo.elf build/main.o build/data.o build/micro.o -lcdvd -lgraph -lpatches -lm -lkernel
 mips64r5900el-ps2-elf-nm build/demo.elf | grep ' talk$' > build/talk.txt
 ls -l build/demo.elf build/song.irx

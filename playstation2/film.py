@@ -16,7 +16,7 @@ def record():
     V = EMU.replace('pcsx2-qt.exe', 'videos/'); old = set(glob.glob(V+'*')); d = Demo(); d.poke(d.at, 1); time.sleep(.5); print('windows', key(d.p.pid)); time.sleep(1); new = set(glob.glob(V+'*'))-old
     if not new: print(d.text()[-1500:]); raise SystemExit('nothing is being recorded')
     d.poke(d.at, 0); N = d.talk()['pictures']; t = time.time()
-    while time.time()-t < 100:
+    while time.time()-t < 200:
         time.sleep(.2); q = d.talk()
         if q['now'] >= N: break
     print(q, 'in', round(time.time()-t, 1), 's'); time.sleep(1.5); key(d.p.pid); time.sleep(1.5); d.close(); f = new.pop(); print(f, os.path.getsize(f)//1024, 'KB'); return f, N
