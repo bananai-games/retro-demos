@@ -14,6 +14,7 @@ Small demos for old consoles, one folder each, made with Claude.
 - `nintendo64/` - 1996, a cartridge of 14 MB, with the Expansion Pak: six scenes, 2:29: https://youtu.be/L2a5rmYcj3A
 - `dreamcast/` - 1998, a disc of which it fills 42 MB: six scenes, 2:29: https://youtu.be/7YEtCuJ63s8
 - `playstation2/` - 2000, a disc of which it fills 70 MB: six scenes, 2:33: https://youtu.be/fSZ7Vmwi71Y
+- `gamecube/` - 2001, a disc of which it fills 78 MB: six scenes, 2:33: https://youtu.be/7ma0WEHUqDY
 
 `shared/` holds what the later ones have in common: the emulator run from Python, the film.
 
@@ -117,6 +118,14 @@ Click a picture to watch its film.
   <a href="https://youtu.be/fSZ7Vmwi71Y"><img src="screenshots/playstation2-1.png" width="32%" alt="PlayStation 2: The kraken in the storm"></a>
   <a href="https://youtu.be/fSZ7Vmwi71Y"><img src="screenshots/playstation2-2.png" width="32%" alt="PlayStation 2: The shoal of silver above the clouds"></a>
   <a href="https://youtu.be/fSZ7Vmwi71Y"><img src="screenshots/playstation2-3.png" width="32%" alt="PlayStation 2: The feast in the meadow"></a>
+</p>
+
+### GameCube
+
+<p>
+  <a href="https://youtu.be/7ma0WEHUqDY"><img src="screenshots/gamecube-1.png" width="32%" alt="GameCube: The temple of mirrors"></a>
+  <a href="https://youtu.be/7ma0WEHUqDY"><img src="screenshots/gamecube-2.png" width="32%" alt="GameCube: The haunted house"></a>
+  <a href="https://youtu.be/7ma0WEHUqDY"><img src="screenshots/gamecube-3.png" width="32%" alt="GameCube: The feast of the lanterns"></a>
 </p>
 
 ## Licences
