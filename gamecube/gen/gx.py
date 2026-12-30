@@ -3,7 +3,7 @@ as orders for the GX, pictures in tiles. The solids themselves are made as for t
 import sys, struct, numpy as np; sys.path[:0] = ['../playstation2/gen', '../dreamcast/gen']
 from kit import *
 GLASS, WET = 4096, 8192; I8, IA8, RGB565, RGB5A3, RGBA8 = 1, 3, 4, 5, 6; CLAMPED = 256
-SOFT_, LAST, CASTS, UNSEEN, MIRRORED, GOLD, DRY = 2, 4, 8, 16, 32, 64, 128
+SOFT_, LAST, CASTS, UNSEEN, MIRRORED, GOLD, DRY, DOUBLED, FLOOR = 2, 4, 8, 16, 32, 64, 128, 256, 512; FROST, FLOWS = 16384, 32768
 def tiled(a, w, h):
     """a: points of any size, in tiles w by h, one after the other."""
     H, W = a.shape[:2]; a = np.pad(a, ((0, -H % h), (0, -W % w))+((0, 0),)*(a.ndim-2), mode='edge'); H, W = a.shape[:2]; return a.reshape(H//h, h, W//w, w, *a.shape[2:]).swapaxes(1, 2).reshape(-1, w*h, *a.shape[2:])
@@ -16,14 +16,14 @@ def encoded(a, fmt):
     q = tiled(g(a).astype('u1'), 4, 4); return np.concatenate([q[:, :, [3, 0]].reshape(-1, 32), q[:, :, [1, 2]].reshape(-1, 32)], 1).tobytes()
 class Shelf:
     """Everything the demo holds, and where."""
-    def __init__(s): s.b, s.pics, s.names = bytearray(96), [], {}
-    def put(s, b, k=32): s.b.extend(bytes(-len(s.b) % k)); s.b += b; return len(s.b)-len(b)
+    def __init__(s, base=0, names={}, first=0): s.b, s.pics, s.names, s.base, s.first = bytearray(96), [], dict(names), base, first
+    def put(s, b, k=32): s.b.extend(bytes(-len(s.b) % k)); s.b += b; return s.base+len(s.b)-len(b)
     def picture(s, name, a, fmt=None, clamp=False):
         """a: h by w by 3 (colours) or 4 (with how much it hides); square ones have their smaller copies too."""
         if name in s.names: return s.names[name]
         a = np.asarray(a, float); h, w, n = a.shape; fmt = fmt or (RGB565 if n == 3 else IA8 if np.ptp(a[..., :3], 2).max() < 3 else RGBA8); L = [a]
         while h == w and L[-1].shape[0] > 8 and not clamp: q = L[-1]; L.append((q[::2, ::2]+q[1::2, ::2]+q[::2, 1::2]+q[1::2, 1::2])/4)
-        s.names[name] = len(s.pics); s.pics.append(struct.pack('>2H3I', w, h, fmt | CLAMPED*clamp, len(L), s.put(b''.join(encoded(q, fmt) for q in L)))); return s.names[name]
+        s.names[name] = s.first+len(s.pics); s.pics.append(struct.pack('>2H3I', w, h, fmt | CLAMPED*clamp, len(L), s.put(b''.join(encoded(q, fmt) for q in L)))); return s.names[name]
 def solid(D, m, pictures, pose=None, soft=None):
     """The mesh, part by part; pose: the same mesh, bent; soft: how each corner lies along an arm that bends."""
     m.shine(); pose and pose.shine(); W, o = {}, []; r = np.linalg.norm(np.array(m.v), axis=1).max()

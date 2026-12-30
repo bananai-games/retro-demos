@@ -7,10 +7,10 @@ GFX = '[Settings]\nInternalResolution = 1\nEFBScale = 1\nMSAA = 1\nDumpFramesAsI
 class Info(ctypes.Structure): _fields_ = [('base', ctypes.c_uint64), ('first', ctypes.c_uint64), ('how0', W.DWORD), ('part', W.WORD), ('size', ctypes.c_uint64), ('state', W.DWORD), ('how', W.DWORD), ('type', W.DWORD)]
 K.VirtualQueryEx.argtypes = [W.HANDLE, ctypes.c_uint64, ctypes.POINTER(Info), ctypes.c_size_t]; K.VirtualQueryEx.restype = ctypes.c_size_t; K.ReadProcessMemory.argtypes = [W.HANDLE, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p]; K.WriteProcessMemory.argtypes = K.ReadProcessMemory.argtypes; K.OpenProcess.restype = W.HANDLE
 class GameCube:
-    NAMES = 'ask now pictures late busy corners song fb gpu heavy'.split()
-    def __init__(s, dol='build/demo.dol', film=False, speed=1.0, gfx='D3D11'):
+    NAMES = 'ask now pictures late busy corners song fb gpu heavy waits room free'.split()
+    def __init__(s, disc='build/demo.iso', film=False, speed=1.0, gfx='D3D11'):
         os.makedirs(USER+'/Config', exist_ok=True); open(USER+'/Config/Dolphin.ini', 'w').write(MAIN.format(gfx=gfx, speed=speed, film=film, sound='Cubeb' if film else 'No Audio Output', volume=100)); open(USER+'/Config/GFX.ini', 'w').write(GFX.format(virtual=film))
-        s.p = subprocess.Popen([EMU, '-u', os.path.abspath(USER), '-b', '-e', os.path.abspath(dol)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); atexit.register(s.close); s.h = K.OpenProcess(0x438, False, s.p.pid); s.base = 0; end = time.time()+40
+        s.p = subprocess.Popen([EMU, '-u', os.path.abspath(USER), '-b', '-e', os.path.abspath(disc)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); atexit.register(s.close); s.h = K.OpenProcess(0x438, False, s.p.pid); s.base = 0; end = time.time()+40
         while time.time() < end and s.p.poll() is None:
             time.sleep(.3)
             if s.find(): break
@@ -30,6 +30,6 @@ class GameCube:
     def raw(s, at, n): b = ctypes.create_string_buffer(n); return b.raw if K.ReadProcessMemory(s.h, at, b, n, None) else None
     def read(s, at, n): return s.raw(s.base+(at & 0x1ffffff), n)
     def poke(s, name, v): b = struct.pack('>I', v); K.WriteProcessMemory(s.h, s.base+s.at+16+4*s.NAMES.index(name), b, 4, None)
-    def talk(s): return dict(zip(s.NAMES, struct.unpack('>10I', s.read(s.at+16, 40) or bytes(40))))
+    def talk(s): return dict(zip(s.NAMES, struct.unpack('>13I', s.read(s.at+16, 52) or bytes(52))))
     def close(s):
         if s.p.poll() is None: s.p.terminate(); s.p.wait(10)

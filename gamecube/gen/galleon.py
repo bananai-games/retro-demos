@@ -1,7 +1,7 @@
 """The wreck, along z with its bow towards -z: a hull with an open side, its deck, masts, what lies in the hold; and the bottom of
 the sea round it. Corners in the dark are painted darker, the rest of the light is worked out by the demo."""
 from kit import *; from town import lathe, box
-from world import rocky, ground, V, norm, rot, WET
+import world; from world import rocky, ground, V, norm, rot, WET
 WOOD, DARK = Way(LIT, 'hull'), Way(LIT, 'planks'); LONG, WIDE, HIGH = 2500, 400, 640
 def ship_at(p=(0, 0, 0)): return V(0, -96, 0)+LEAN@V(*p)
 LEAN = rot(-14, 0, 24)
@@ -126,3 +126,11 @@ def weed():
             for u, v in zip(K, K[1:]): m.four(u[0], u[1], v[1], v[0], Way(LIT)); m.four(v[0], v[1], u[1], u[0], Way(LIT))
         m.n = [norm(V(.3, 1, .3))]*len(m.v); o.append(m)
     return o
+def shared(S):
+    """What other scenes show too."""
+    S['GOBLET'], S['CROWN'] = goblet(), crown(); S['CHEST'], S['LID'] = chest(); m = Mesh(); I = np.linspace(-1, 1, 11)
+    for f in (1, -1):
+        K = [[m.point((x*62, y*44+5*np.sin(x*2.6), 9*np.sin(x*2.2)+4*y*y), t=((x+1)/2, (1-y)/2)) for x in I] for y in np.linspace(-1, 1, 5)]
+        for a, b in zip(K, K[1:]):
+            for j in range(10): m.four(*(a[j], a[j+1], b[j+1], b[j])[::f], Way(LIT, 'map'))
+    S['MAP'] = m; S['*beam'] = m = Mesh(); m.quad([(-64, -64, 0), (64, -64, 0), (64, 64, 0), (-64, 64, 0)], Way(ADD | BLEND | NOFOG | CLAMP, 'beam')); world.THROUGH.add('*beam')
