@@ -1,0 +1,270 @@
+/* The Dreamcast's demo: reads build/assets.bin (made by gen/assets.py) and draws it, sixty pictures a second at 640x480.
+   The scenery stands still and is lit beforehand; who moves is lit here, corner by corner; the shadows are volumes that
+   the PowerVR cuts out of the picture by itself, and what shows through is put in order by it, point by point. */
+#include <kos.h>
+#include <string.h>
+#include <dc/sound/sound.h>
+#include <dc/sound/aica_comm.h>
+
+extern const uint8_t blob[];
+__asm__(".section .rodata\n.balign 32\n.global _blob\n_blob:\n.incbin \"build/assets.bin\"\n.balign 32\n.text\n");
+
+#ifdef CLOCKS
+static uint64_t clk[4], last; 
+#define CLOCK(k) { uint64_t q = perf_cntr_timer_ns(); if (k) clk[k] += q-last; last = q; }
+#else
+#define CLOCK(k)
+#endif
+typedef struct { uint32_t pictures, rows, solids, solid_at, textures, texture_at, still, still_at, sounds, sound_at, notes, note_at, words, word_at, hulls, hull_at; } Head;
+typedef struct { uint16_t w, h; uint32_t format, bytes, at; } Texture;              /* format: KOS's PVR_TXRFMT_ bits */
+typedef struct { float x, y, z, u, v; union { struct { uint32_t argb, plain, bump; } s;       /* its colour under a relief, and without */ float n[3]; }; } Corner;
+typedef struct { uint32_t kind; int32_t texture, bump; uint32_t corners, corner_at, strips, strip_at, pose_at; } Part;
+typedef struct { float radius; uint32_t parts, part_at; float x, y, z; } Solid;
+typedef struct { float x, y, z; uint16_t solid; uint8_t arg, flags; uint32_t color; int16_t m[9], size; } Item;
+typedef struct { float eye[3], r[9], sun[3], fog[2], shade; uint32_t fogged, warm, cold, over; uint16_t items, word; float drift, wind; uint8_t open[128]; } Row;                    /* open: which of the still ones are not hidden */
+typedef struct { float radius; uint32_t corners, corner_at, faces, face_at, edges, edge_at; float x, y, z; } Hull;
+typedef struct { uint32_t at, bytes, samples, rate; int32_t loop; } Sound;
+typedef struct { uint32_t when; uint8_t what, voice, sound, volume, pan, pad; uint16_t field; uint32_t freq; } Note;
+enum { LIT = 1, BLEND = 2, ADD = 4, SHADED = 8, TWOSIDED = 16, NOFOG = 32, WAVE = 64, MOVES = 128, CLAMP = 256, ALPHA = 512, NOMIP = 1024 };
+/* what the outside may ask, and what it is told: gen/../flycast.py finds it by its first four words */
+volatile struct { uint32_t magic[4], at, ask, now, busy, wait, corners, faces, mods, vertex_bytes, late; } talk __attribute__((aligned(32))) = { { 0x4f58412e, 0x4b4e494c, 0x4e4f454e, 0x2e43442e } };
+
+static const Head *H; static const Texture *T; static pvr_ptr_t *tex; static uint32_t samples[64];
+static const Row *R; static float V3[9], E[3]; static pvr_dr_state_t dr; static uint32_t tri, cor, mods;
+#define AT(o) ((const void *)(blob+(o)))
+#define FOCAL 560.f
+#define NEAR 9.f
+#define DEEP 8.f              /* everything this many times nearer to the PowerVR, or what is far would lie behind its background */
+#define FINE 1900.f          /* up to here the reliefs are drawn */
+static float shine_of[65];
+
+/* ---- corners: from the world to the picture; what comes out is ready for the TA */
+typedef struct { uint32_t flags; float x, y, w, u, v; uint32_t argb, oargb; } Out;          /* before the division: x, y on the picture times w */
+static Out out[4096] __attribute__((aligned(32)));
+static inline int clampi(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
+static matrix_t M __attribute__((aligned(32)));
+static void load(const float *m, const float *at, float size) {          /* solid to picture: V3 (m p size + at - eye) */
+    float d[3] = { at[0]-E[0], at[1]-E[1], at[2]-E[2] };
+    for (int r = 0; r < 3; r++) {
+        for (int c = 0; c < 3; c++) M[c][r] = (V3[r*3]*m[c]+V3[r*3+1]*m[3+c]+V3[r*3+2]*m[6+c])*size;
+        M[3][r] = V3[r*3]*d[0]+V3[r*3+1]*d[1]+V3[r*3+2]*d[2];
+    }
+    for (int c = 0; c < 4; c++) { float x = M[c][0], y = M[c][1], z = M[c][2]; M[c][0] = x*FOCAL-z*320.f; M[c][1] = -y*FOCAL-z*240.f; M[c][2] = 0; M[c][3] = -z; }
+    M[3][2] = 1; mat_load(&M);
+}
+static float unit[9] = { 1, 0, 0, 0, 1, 0, 0, 0, 1 }, zero[3];
+
+typedef struct { const float *m, *at; float size; int fine, arg; uint32_t color; float t, wind; } How;
+static inline void place(Out *o, float x, float y, float w, int whole) { if (whole) { float z = frsqrt(w*w); o->x = x*z; o->y = y*z; o->w = z*DEEP; } else { o->x = x; o->y = y; o->w = w; } }       /* whole: divided here, once for each corner */
+static void corners(const Part *p, const How *h, int pass, int whole) {
+    const Corner *c = AT(p->corner_at); int n = p->corners; Out *o = out; float du = 0, dv = 0; cor += n;
+    if (p->kind & MOVES) { du = R->drift*.37f; dv = R->drift; du -= (int)du; dv -= (int)dv; if (pass) { du = -du*1.0f; dv = dv*2-(int)(dv*2); } }
+    if (p->kind & LIT) {
+        const float *m = h->m; float L[3], S[3], W[3]; const Corner *q = p->pose_at ? AT(p->pose_at) : 0; float k = h->arg/255.f; int a = h->color >> 24;
+        /* the light, the way to the eye and the way in between, as the solid sees them */
+        float e[3] = { E[0]-h->at[0], E[1]-h->at[1], E[2]-h->at[2] }, l = 1/fsqrt(fipr_magnitude_sqr(e[0], e[1], e[2], 0)+.01f); float half[3], lh = 0;
+        for (int i = 0; i < 3; i++) { e[i] *= l; half[i] = e[i]+R->sun[i]; lh += half[i]*half[i]; } lh = frsqrt(lh+.0001f);
+        for (int i = 0; i < 3; i++) { L[i] = m[i]*R->sun[0]+m[3+i]*R->sun[1]+m[6+i]*R->sun[2]; S[i] = (m[i]*half[0]+m[3+i]*half[1]+m[6+i]*half[2])*lh; W[i] = m[i]*e[0]+m[3+i]*e[1]+m[6+i]*e[2]; }
+        float up[3] = { m[3], m[4], m[5] }, s = q ? 1.f : h->arg/255.f; uint32_t wa = R->warm, co = R->cold, cl = h->color;       /* arg: how far to the second pose, or how much sun gets there */
+        float wr = (wa >> 16 & 255)*s, wg = (wa >> 8 & 255)*s, wb = (wa & 255)*s, cr = co >> 16 & 255, cg = co >> 8 & 255, cb = co & 255, tr = (cl >> 16 & 255)/255.f, tg = (cl >> 8 & 255)/255.f, tb = (cl & 255)/255.f;
+        for (int i = 0; i < n; i++, o++) {
+            float x = c[i].x, y = c[i].y, z = c[i].z, w, nx = c[i].n[0], ny = c[i].n[1], nz = c[i].n[2];
+            if (q) { x += (q[i].x-x)*k; y += (q[i].y-y)*k; z += (q[i].z-z)*k; nx += (q[i].n[0]-nx)*k; ny += (q[i].n[1]-ny)*k; nz += (q[i].n[2]-nz)*k; }
+            if (p->kind & WAVE) { float b = h->t+x*.045f+h->at[2]*.02f; z += fsin(b)*c[i].v*h->wind*9; nx -= fcos(b)*c[i].v*h->wind*.45f; }
+            float d = nx*L[0]+ny*L[1]+nz*L[2], g = nx*S[0]+ny*S[1]+nz*S[2], v = nx*W[0]+ny*W[1]+nz*W[2], u = .62f+.38f*(nx*up[0]+ny*up[1]+nz*up[2]);
+            if (p->kind & TWOSIDED && d < 0) d = -d*.7f;
+            d = d < -.25f ? 0 : (d+.25f)*.8f;                      /* it goes round the edge a little */
+            float r = cr*u+wr*d, gg = cg*u+wg*d, b = cb*u+wb*d; g = g > 0 ? shine_of[(int)(g*64)]*s : 0; v = v > 0 ? 1-v : 1; v = v*v*v*.34f;
+            w = 1; mat_trans_nodiv(x, y, z, w);
+            place(o, x, y, w, whole); o->u = c[i].u+du; o->v = c[i].v+dv;
+            o->argb = a << 24 | clampi(r*tr) << 16 | clampi(gg*tg) << 8 | clampi(b*tb);
+            o->oargb = clampi(wr*g+(cr+wr*.25f)*v) << 16 | clampi(wg*g+(cg+wg*.25f)*v) << 8 | clampi(wb*g+(cb+wb*.25f)*v);
+        }
+    } else {
+        if (whole && !(p->kind & (WAVE | MOVES)) && h->color == 0xffffffff) {          /* most of the town */
+            const Corner *e = c+n; int off = pass ? 0 : h->fine ? 0 : 1;
+            for (; c < e; c++, o++) {
+                float x = c->x, y = c->y, z = c->z, w = 1; __builtin_prefetch(c+2); mat_trans_nodiv(x, y, z, w); w = frsqrt(w*w);
+                o->u = c->u; o->v = c->v; o->argb = off ? c->s.plain : c->s.argb; o->oargb = pass ? c->s.bump : 0; o->x = x*w; o->y = y*w; o->w = w*DEEP;
+            }
+            return;
+        }
+        uint32_t cl = h->color; int tint = cl != 0xffffffff, ca = cl >> 24, r = cl >> 16 & 255, g = cl >> 8 & 255, b = cl & 255; if (p->kind & MOVES && h->m != unit) du = dv = 0, dv = h->arg/256.f;
+        for (int i = 0; i < n; i++, o++) {
+            float x = c[i].x, y = c[i].y, z = c[i].z, w = 1; uint32_t q = h->fine ? c[i].s.argb : c[i].s.plain;
+            if (p->kind & WAVE) y += fsin(h->t*.8f+x*.011f+z*.017f)*h->wind+fsin(h->t*.53f-x*.019f+z*.007f)*h->wind;
+            mat_trans_nodiv(x, y, z, w);
+            if (tint) q = ((q >> 24)*ca/255) << 24 | ((q >> 16 & 255)*r/255) << 16 | ((q >> 8 & 255)*g/255) << 8 | (q & 255)*b/255;
+            place(o, x, y, w, whole); o->u = c[i].u+du; o->v = c[i].v+dv; o->argb = q; o->oargb = pass ? c[i].s.bump : 0;
+        }
+    }
+}
+static inline void give(const Out *o, uint32_t flags) {
+    pvr_vertex_t *v = pvr_dr_target(dr); float z = 1/o->w; v->flags = flags; v->x = o->x*z; v->y = o->y*z; v->z = z*DEEP; v->u = o->u; v->v = o->v; v->argb = o->argb; v->oargb = o->oargb; pvr_dr_commit(v);
+}
+/* corners already divided go to the TA two words at a time, through the store queues */
+static void ship(const uint16_t *s, const uint16_t *e) {
+    pvr_dr_state_t q = dr;
+    while (s < e) {
+        int i = (int16_t)*s++; const Out *o = &out[i & 0x7fff]; uint32_t *d = (uint32_t *)pvr_dr_target(q);
+        __asm__ __volatile__("fschg\n\tfmov.d @%0+,dr0\n\tfmov.d @%0+,dr2\n\tfmov.d @%0+,dr4\n\tfmov.d @%0+,dr6\n\tadd #32,%1\n\tfmov.d dr6,@-%1\n\tfmov.d dr4,@-%1\n\tfmov.d dr2,@-%1\n\tfmov.d dr0,@-%1\n\tfschg" : "+r"(o), "+r"(d) : : "fr0", "fr1", "fr2", "fr3", "fr4", "fr5", "fr6", "fr7", "memory");
+        if (i < 0) *d = PVR_CMD_VERTEX_EOL;
+        __asm__ __volatile__("pref @%0" : : "r"(d) : "memory");
+    }
+    dr = q;
+}
+static uint32_t mixc(uint32_t a, uint32_t b, int k) { uint32_t o = 0; for (int s = 0; s < 32; s += 8) { int p = a >> s & 255, q = b >> s & 255; o |= (uint32_t)clampi(p+(q-p)*k/256) << s; } return o; }
+static void cut(const Out *a, const Out *b, Out *o) { float k = (NEAR-a->w)/(b->w-a->w); o->x = a->x+(b->x-a->x)*k; o->y = a->y+(b->y-a->y)*k; o->w = NEAR; o->u = a->u+(b->u-a->u)*k; o->v = a->v+(b->v-a->v)*k; o->argb = mixc(a->argb, b->argb, k*256); o->oargb = mixc(a->oargb, b->oargb, k*256); }
+static void clipped(const Out *a, const Out *b, const Out *c) {
+    const Out *q[3] = { a, b, c }; Out o[4]; int n = 0;
+    for (int i = 0; i < 3; i++) { const Out *s = q[i], *e = q[(i+1)%3]; if (s->w >= NEAR) o[n++] = *s; if ((s->w >= NEAR) != (e->w >= NEAR)) cut(s, e, &o[n++]); }
+    if (n < 3) return;
+    give(&o[0], PVR_CMD_VERTEX); give(&o[1], PVR_CMD_VERTEX); if (n == 4) { give(&o[3], PVR_CMD_VERTEX); give(&o[2], PVR_CMD_VERTEX_EOL); } else give(&o[2], PVR_CMD_VERTEX_EOL);
+}
+static void strips(const Part *p, int whole) {
+    const uint16_t *s = AT(p->strip_at), *e = s+p->strips; tri += p->strips;
+    if (whole) ship(s, e);
+    else while (s < e) {
+        const uint16_t *b = s; while (!(*s & 0x8000)) s++; s++;
+        for (int i = 0; b+i+2 < s; i++) { const Out *x = &out[b[i] & 0x7fff], *y = &out[b[i+1] & 0x7fff], *z = &out[b[i+2] & 0x7fff]; if (x->w >= NEAR || y->w >= NEAR || z->w >= NEAR) { if (i & 1) clipped(y, x, z); else clipped(x, y, z); } }
+    }
+}
+/* ---- how each part is drawn: worked out once */
+static pvr_poly_hdr_t *heads; static uint32_t *head_of; static int lists[2] = { PVR_LIST_OP_POLY, PVR_LIST_TR_POLY };
+static void compile(pvr_poly_hdr_t *h, const Part *p, int bump) {
+    pvr_poly_cxt_t c; int list = bump || p->kind & BLEND ? PVR_LIST_TR_POLY : PVR_LIST_OP_POLY, t = bump ? p->bump : p->texture;
+    if (t >= 0) pvr_poly_cxt_txr(&c, list, T[t].format, T[t].w, T[t].h, tex[t], PVR_FILTER_BILINEAR); else pvr_poly_cxt_col(&c, list);
+    c.gen.culling = PVR_CULLING_NONE; c.gen.shading = PVR_SHADE_GOURAUD; c.gen.specular = PVR_SPECULAR_ENABLE; c.gen.fog_type = p->kind & NOFOG || bump ? PVR_FOG_DISABLE : PVR_FOG_TABLE;
+    if (t >= 0) { c.txr.env = PVR_TXRENV_MODULATEALPHA; c.txr.alpha = p->kind & ALPHA ? PVR_TXRALPHA_ENABLE : PVR_TXRALPHA_DISABLE; c.txr.mipmap = p->kind & NOMIP || T[t].w != T[t].h ? PVR_MIPMAP_DISABLE : PVR_MIPMAP_ENABLE; if (p->kind & CLAMP) c.txr.uv_clamp = PVR_UVCLAMP_UV; }
+    c.gen.alpha = PVR_ALPHA_ENABLE;
+    if (p->kind & BLEND) { c.blend.src = PVR_BLEND_SRCALPHA; c.blend.dst = p->kind & ADD ? PVR_BLEND_ONE : PVR_BLEND_INVSRCALPHA; c.depth.write = PVR_DEPTHWRITE_DISABLE; }
+    if (bump) { c.txr.alpha = PVR_TXRALPHA_ENABLE; c.txr.env = PVR_TXRENV_MODULATEALPHA; c.gen.alpha = PVR_ALPHA_DISABLE; c.blend.src = PVR_BLEND_ZERO; c.blend.dst = PVR_BLEND_SRCALPHA; c.depth.write = PVR_DEPTHWRITE_DISABLE; }
+    if (p->kind & SHADED && list == PVR_LIST_OP_POLY) { c.gen.modifier_mode = PVR_MODIFIER_CHEAP_SHADOW; c.fmt.modifier = PVR_MODIFIER_ENABLE; }
+    pvr_poly_compile(h, &c);
+}
+static const Solid *S; static int at_rest;                    /* the matrix of what stands still is loaded */
+static void header(const void *h) { uint32_t *d = (void *)pvr_dr_target(dr); const uint32_t *s = h; for (int i = 0; i < 8; i++) d[i] = s[i]; pvr_dr_commit(d); }
+static void solid(int i, const How *h, int list, int whole) {
+    const Solid *s = &S[i]; const Part *p = AT(s->part_at); int loaded = 0;
+    for (uint32_t k = 0; k < s->parts; k++, p++) {
+        int tr = p->kind & BLEND;
+        for (int pass = 0; pass < 2; pass++) {
+            if (pass ? p->bump < 0 || list == 0 || !h->fine : (list == 0) == !!tr) continue;
+            if (!loaded) { if (h->m != unit) { load(h->m, h->at, h->size); at_rest = 0; } else if (!at_rest) { load(unit, zero, 1); at_rest = 1; } loaded = 1; }
+            header(&heads[(head_of[i]+k)*2+pass]); CLOCK(0) corners(p, h, pass, whole); CLOCK(1) strips(p, whole); CLOCK(2)
+        }
+    }
+}
+/* is a ball in the picture: 0 no, 1 across the glass, 2 yes, and all of it before us */
+static int seen(const float *at, float r) {
+    float d[3] = { at[0]-E[0], at[1]-E[1], at[2]-E[2] }, x = V3[0]*d[0]+V3[1]*d[1]+V3[2]*d[2], y = V3[3]*d[0]+V3[4]*d[1]+V3[5]*d[2], z = -(V3[6]*d[0]+V3[7]*d[1]+V3[8]*d[2]);
+    if (z < -r+NEAR || fabsf(x)*FOCAL > z*320+r*646 || fabsf(y)*FOCAL > z*240+r*610) return 0;
+    return z > r+NEAR ? 2 : 1;
+}
+/* ---- shadows: a closed solid of few faces, drawn out along the light */
+static pvr_mod_hdr_t mod_in, mod_last; static float sv[2][64][4]; static pvr_modifier_vol_t held; static int holding;
+static void vol_flush(int last) { if (!holding) return; if (last) header(&mod_last); header(&held); header((const char *)&held+32); mods++; holding = 0; }
+static void vol_tri(const float *a, const float *b, const float *c) {
+    vol_flush(0); float p = 1/a[3], q = 1/b[3], r = 1/c[3]; held.flags = PVR_CMD_VERTEX_EOL; held.ax = a[0]*p; held.ay = a[1]*p; held.az = p*DEEP; held.bx = b[0]*q; held.by = b[1]*q; held.bz = q*DEEP; held.cx = c[0]*r; held.cy = c[1]*r; held.cz = r*DEEP; holding = 1;
+}
+static float cap[48][4]; static int caps;
+static void vol_cut(const float *a, const float *b, const float *c, int whole) {
+    if (whole) { vol_tri(a, b, c); return; }
+    const float *q[3] = { a, b, c }; float o[4][4]; int n = 0;
+    for (int i = 0; i < 3; i++) {
+        const float *s = q[i], *e = q[(i+1)%3]; if (s[3] >= NEAR) memcpy(o[n++], s, 16);
+        if ((s[3] >= NEAR) != (e[3] >= NEAR)) { if (s[3] < NEAR) { const float *t = s; s = e; e = t; }      /* the same way for both the faces that share it, or a thread of light would come through */
+             float k = (NEAR-s[3])/(e[3]-s[3]); o[n][0] = s[0]+(e[0]-s[0])*k; o[n][1] = s[1]+(e[1]-s[1])*k; o[n][2] = 0; o[n][3] = NEAR; if (caps < 48) memcpy(cap[caps++], o[n], 16); n++; }
+    }
+    if (n >= 3) vol_tri(o[0], o[1], o[2]);
+    if (n == 4) vol_tri(o[0], o[2], o[3]);
+}
+static void shadow(const Hull *h, const float *m, const float *at, float size, float length, int whole) {
+    const float (*c)[3] = AT(h->corner_at); const int16_t (*f)[8] = AT(h->face_at), (*e)[4] = AT(h->edge_at); float L[3]; static uint8_t lit[128]; const float *s = R->sun;
+    for (int i = 0; i < 3; i++) L[i] = m[i]*s[0]+m[3+i]*s[1]+m[6+i]*s[2];
+    for (uint32_t i = 0; i < h->faces; i++) lit[i] = f[i][4]*L[0]+f[i][5]*L[1]+f[i][6]*L[2] > 0;
+    for (int k = 0; k < 2; k++) {
+        float o[3], go = k ? length : size*h->radius*.02f+1; for (int i = 0; i < 3; i++) o[i] = at[i]-s[i]*go; load(m, o, size);
+        for (uint32_t i = 0; i < h->corners; i++) { float x = c[i][0], y = c[i][1], z = c[i][2], w = 1; mat_trans_nodiv(x, y, z, w); float *q = sv[k][i]; q[0] = x; q[1] = y; q[3] = w; }
+    }
+    header(&mod_in); caps = 0;
+    for (uint32_t i = 0; i < h->faces; i++) { int k = !lit[i]; vol_cut(sv[k][f[i][0]], sv[k][f[i][1]], sv[k][f[i][2]], whole); }
+    for (uint32_t i = 0; i < h->edges; i++) if (lit[e[i][2]] != lit[e[i][3]]) { float *a = sv[0][e[i][0]], *b = sv[0][e[i][1]], *p = sv[1][e[i][0]], *q = sv[1][e[i][1]]; vol_cut(a, b, q, whole); vol_cut(a, q, p, whole); }
+    if (caps > 2) {         /* the glass goes through it: the hole is closed, corners in order round their middle */
+        float mx = 0, my = 0, an[48]; for (int i = 0; i < caps; i++) mx += cap[i][0], my += cap[i][1]; mx /= caps; my /= caps; float mid[4] = { mx, my, 0, NEAR };
+        for (int i = 0; i < caps; i++) an[i] = atan2f(cap[i][1]-my, cap[i][0]-mx);
+        for (int i = 1; i < caps; i++) for (int j = i; j && an[j] < an[j-1]; j--) { float t = an[j], q[4]; an[j] = an[j-1]; an[j-1] = t; memcpy(q, cap[j], 16); memcpy(cap[j], cap[j-1], 16); memcpy(cap[j-1], q, 16); }
+        for (int i = 0; i < caps; i++) vol_tri(mid, cap[i], cap[(i+1)%caps]);
+    }
+    vol_tri(sv[0][0], sv[0][0], sv[0][0]); vol_flush(1);         /* an empty face closes it: the emulator does not count the last one */
+}
+/* ---- the song: a list of what happens to the sound chip's voices, and when */
+static const Note *N; static uint32_t note_at; static const Sound *Q;
+typedef struct { int on; float v, to, step; uint8_t pan; } Voice; static Voice voice[64];
+static void tell(int v, int cmd, const Sound *s, int i, uint32_t freq, float vol, int pan) {
+    AICA_CMDSTR_CHANNEL(b, c, h); memset(b, 0, sizeof b); c->cmd = AICA_CMD_CHAN; c->size = AICA_CMDSTR_CHANNEL_SIZE; c->cmd_id = v; h->cmd = cmd; h->vol = clampi(vol); h->pan = pan;
+    if (s) { h->base = samples[i]; h->type = AICA_SM_16BIT; h->length = s->samples; h->loop = s->loop >= 0; h->loopstart = s->loop >= 0 ? s->loop : 0; h->loopend = s->samples; h->freq = freq; } snd_sh4_to_aica(b, c->size);
+}
+static void song(uint32_t t) {
+    for (; note_at < H->notes && N[note_at].when <= t; note_at++) {
+        const Note *n = &N[note_at]; Voice *v = &voice[n->voice];
+        if (n->what == 0) { v->v = n->field > 1 ? 0 : n->volume; v->to = n->volume; v->step = n->volume/(float)n->field; v->pan = n->pan; v->on = 1; tell(n->voice, AICA_CH_CMD_START, &Q[n->sound], n->sound, n->freq, v->v, v->pan); }
+        else { v->to = n->volume; v->step = fabsf(v->to-v->v)/n->field; if (n->what == 2) v->on = 2; }
+    }
+    for (int i = 0; i < 64; i++) { Voice *v = &voice[i]; if (!v->on || v->v == v->to) continue; int was = v->v; v->v = v->v < v->to ? fminf(v->to, v->v+v->step) : fmaxf(v->to, v->v-v->step);
+        if ((int)v->v != was) tell(i, AICA_CH_CMD_UPDATE | AICA_CH_UPDATE_SET_VOL, 0, 0, 0, v->v, v->pan);
+        if (v->on == 2 && v->v == 0) { v->on = 0; tell(i, AICA_CH_CMD_STOP, 0, 0, 0, 0, 0); } }
+}
+/* ---- a picture */
+static void whites(float x, float y, float w, float h, uint32_t c, pvr_poly_hdr_t *hd, float z) {
+    header(hd); for (int i = 0; i < 4; i++) { Out o = { 0, (x+(i >> 1)*w)/z, (y+(~i & 1)*h)/z, 1/z, i >> 1, ~i & 1, c, 0 }; give(&o, i == 3 ? PVR_CMD_VERTEX_EOL : PVR_CMD_VERTEX); }
+}
+static pvr_poly_hdr_t veil, *word_head;
+static void moved(const Item *q, float *m, How *h) { for (int i = 0; i < 9; i++) m[i] = q->m[i]*(1/8192.f); h->m = m; h->at = &q->x; h->size = q->size/256.f; h->arg = q->arg; h->color = q->color; }
+static void picture(uint32_t n) {
+    const uint32_t *rows = AT(H->rows); const Item *I; const Hull *G = AT(H->hull_at); const float (*still)[4] = AT(H->still_at); R = AT(rows[n]); I = (const Item *)(R+1); memcpy(V3, R->r, 36); memcpy(E, R->eye, 12); tri = cor = mods = 0;
+    uint32_t f = R->fogged; pvr_fog_table_color(1, (f >> 16 & 255)/255.f, (f >> 8 & 255)/255.f, (f & 255)/255.f); static float was[2]; if (was[0] != R->fog[0] || was[1] != R->fog[1]) { was[0] = R->fog[0]; was[1] = R->fog[1]; pvr_fog_table_linear(was[0]/DEEP, was[1]/DEEP); }
+    pvr_set_shadow_scale(true, R->shade); How h = { unit, zero, 1, 1, 255, 0xffffffff, n*.055f, R->wind }; float m[9]; static uint8_t in[1024], ii[512], near[1024];
+    for (uint32_t i = 0; i < H->still; i++) { int k = still[i][0]; in[i] = R->open[i >> 3] >> (i & 7) & 1 ? seen(&S[k].x, S[k].radius) : 0; float x = S[k].x-E[0], y = S[k].y-E[1], z = S[k].z-E[2]; near[i] = x*x+y*y+z*z < (FINE+S[k].radius)*(FINE+S[k].radius); }
+    for (int i = 0; i < R->items; i++) ii[i] = I[i].flags & 1 ? 0 : seen(&I[i].x, S[I[i].solid & 0x7fff].radius*I[i].size/256.f);
+    at_rest = 0; pvr_scene_begin();
+    for (int l = 0; l < 2; l++) {
+        pvr_list_begin(lists[l]); pvr_dr_init(&dr);
+        for (uint32_t i = 0; i < H->still; i++) if (in[i]) { h.fine = near[i]; if (l == 0 || near[i]) solid(still[i][0], &h, l, in[i] == 2); }
+        for (int i = 0; i < R->items; i++) if (ii[i] && !(I[i].flags & 1)) { How q = h; moved(&I[i], m, &q); solid(I[i].solid, &q, l, ii[i] == 2); }
+        if (l && R->word) { const Texture *w = &T[((const uint32_t *)AT(H->word_at))[R->word-1]]; whites(320-w->w/2, 410-w->h/2, w->w, w->h, 0xffffffff, &word_head[R->word-1], .30f); }
+        if (l && R->over >> 24) whites(0, 0, 640, 480, R->over, &veil, .32f);
+        pvr_dr_finish(); pvr_list_finish();
+    }
+    pvr_list_begin(PVR_LIST_OP_MOD); pvr_dr_init(&dr);
+    for (uint32_t i = 0; i < H->still; i++) if (still[i][1] >= 0 && near[i]) {          /* of what stands: a ball that holds the solid and its shadow */
+        const Hull *g = &G[(int)still[i][1]]; float len = still[i][2], c[3] = { g->x-R->sun[0]*len*.5f, g->y-R->sun[1]*len*.5f, g->z-R->sun[2]*len*.5f }; int k = seen(c, g->radius+len*.5f); if (k) shadow(g, unit, zero, 1, len, k == 2);
+    }
+    for (int i = 0; i < R->items; i++) if (I[i].flags & 1) { How q; moved(&I[i], m, &q); const Hull *g = &G[I[i].solid]; float len = I[i].arg*4, c[3] = { I[i].x-R->sun[0]*len*.5f, I[i].y-R->sun[1]*len*.5f, I[i].z-R->sun[2]*len*.5f }; int k = seen(c, g->radius*q.size+len*.5f); if (k) shadow(g, m, q.at, q.size, len, k == 2); }
+    pvr_dr_finish(); pvr_list_finish(); pvr_scene_finish();
+}
+int main(void) {
+    H = (const Head *)blob; T = AT(H->texture_at); S = AT(H->solid_at); N = AT(H->note_at); Q = AT(H->sound_at); talk.at = (uint32_t)&talk; vid_set_mode(DM_640x480, PM_RGB565);
+    pvr_init_params_t p = { { PVR_BINSIZE_32, PVR_BINSIZE_16, PVR_BINSIZE_32, PVR_BINSIZE_0, PVR_BINSIZE_0 }, 1152*1024, 0, 0, 0, 1, 0 }; pvr_init(&p); pvr_set_bg_color(0, 0, 0);
+    for (int i = 0; i < 4096; i++) out[i].flags = PVR_CMD_VERTEX;
+    for (int i = 0; i < 65; i++) shine_of[i] = powf(i/64.f, 28)*.8f;
+    tex = malloc(H->textures*sizeof *tex); for (uint32_t i = 0; i < H->textures; i++) { tex[i] = pvr_mem_malloc((T[i].bytes+31) & ~31); if (!tex[i]) { printf("NO ROOM for picture %lu\n", i); return 1; } pvr_txr_load(AT(T[i].at), tex[i], (T[i].bytes+31) & ~31); }
+    printf("free picture memory: %lu\n", (unsigned long)pvr_mem_available()); int parts = 0; head_of = malloc(H->solids*4); for (uint32_t i = 0; i < H->solids; i++) { head_of[i] = parts; parts += S[i].parts; }
+    heads = memalign(32, parts*2*32); word_head = memalign(32, H->words*32);
+    for (uint32_t i = 0; i < H->solids; i++) { const Part *q = AT(S[i].part_at); for (uint32_t k = 0; k < S[i].parts; k++) { compile(&heads[(head_of[i]+k)*2], &q[k], 0); if (q[k].bump >= 0) compile(&heads[(head_of[i]+k)*2+1], &q[k], 1); } }
+    Part w = { BLEND | NOFOG | ALPHA | NOMIP | CLAMP, -1, -1 }; compile(&veil, &w, 0); for (uint32_t i = 0; i < H->words; i++) { w.texture = ((const uint32_t *)AT(H->word_at))[i]; compile(&word_head[i], &w, 0); }
+    pvr_mod_compile(&mod_in, PVR_LIST_OP_MOD, PVR_MODIFIER_OTHER_POLY, PVR_CULLING_NONE); pvr_mod_compile(&mod_last, PVR_LIST_OP_MOD, PVR_MODIFIER_INCLUDE_LAST_POLY, PVR_CULLING_NONE);
+    snd_init(); for (uint32_t i = 0; i < H->sounds; i++) { samples[i] = snd_mem_malloc((Q[i].bytes+31) & ~31); spu_memload(samples[i], (void *)AT(Q[i].at), (Q[i].bytes+31) & ~31); }
+    uint32_t n = 0, start = 0; pvr_wait_ready(); vid_waitvbl(); start = pvr_get_vbl_count();
+    for (;;) {
+        /* the outside may stop the clock at a picture */
+        if (talk.ask) n = talk.ask-1;
+        else { uint32_t t = pvr_get_vbl_count()-start; if (t > n+1) talk.late += t-n-1; song(t); n = t; if (n >= H->pictures) { n = H->pictures-1; } }
+        uint64_t a = timer_us_gettime64(); picture(n); uint64_t b = timer_us_gettime64(); talk.busy = b-a; talk.corners = cor; talk.faces = tri; talk.mods = mods;
+        pvr_wait_ready(); talk.wait = timer_us_gettime64()-b; pvr_stats_t st; pvr_get_stats(&st); talk.vertex_bytes = st.vtx_buffer_used;
+#ifdef CLOCKS
+        talk.vertex_bytes = clk[1]/1000; talk.late = clk[2]/1000; clk[1] = clk[2] = 0;
+#endif
+        talk.now = n+1;
+    }
+}
