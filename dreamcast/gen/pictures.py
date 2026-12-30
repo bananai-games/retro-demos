@@ -43,12 +43,33 @@ def sky_cloud(n=256):
     y, x = np.mgrid[:n, :n]/n*2-1; h = noise(n, 81, 1.55); d = 0; r = np.random.default_rng(82)
     for i in range(15): a = r.uniform(-.68, .68); q = r.uniform(.2, .42)*(1.15-abs(a)); d = np.maximum(d, 1-np.hypot(x-a, (y-.28+q*.8*r.uniform(.3, 1.3))/.9)/q)
     a = np.clip((d*1.5+h*.32-.10)*1.6, 0, 1)*np.clip((.62-y)*5, 0, 1)*np.clip((1-np.hypot(x, y*.9))*5, 0, 1); l = np.clip(.98-.26*np.clip(y+.25, 0, 1)+.10*h, .6, 1); return np.dstack([255*l, 255*l, 255*l, 255*a])
+def fruit(n=128, seed=91, N=5):
+    """A heap of round things, seen from above; the colour comes from who uses it."""
+    r = np.random.default_rng(seed); p = np.array([((i+.5*(j % 2)+r.uniform(-.08, .08))/N, (j+.5+r.uniform(-.08, .08))/N) for j in range(N) for i in range(N)]); y, x = np.mgrid[:n, :n]/n; d = np.stack([np.hypot((x-a+.5) % 1-.5, (y-b+.5) % 1-.5) for a, b in p])*N*1.55; i = d.argmin(0); q = d.min(0); h = np.sqrt(np.clip(1-q*q, 0, 1)); t = r.uniform(.8, 1, len(p))[i]; l = 255*t*(.35+.65*h**.7); return np.dstack([l, l*(.86+.14*r.uniform(0, 1, len(p))[i]), l]), relief(h, 2.6)
+def rock(n=256):
+    """Old stone in blocks, with moss in the joints and hollows."""
+    a, e = stones(n, 95, (226, 222, 214), (164, 166, 168), 4); f, g = noise(n, 96, 1.5), noise(n, 97, 1.2); k = np.clip(f*1.6-.25+.5*(a[..., 0] < 105), 0, .75); return mix(a*(1+.10*g)[..., None], (108, 134, 74), k).clip(0, 255), e*.8+relief(g*.35, 3)
+def glyphs(n=256):
+    """Carved slabs: rings, fishes, waves and steps, four by four."""
+    y, x = np.mgrid[:n, :n]/n; c, r = np.floor(x*4).astype(int), np.floor(y*4).astype(int); u, v = x*4 % 1-.5, y*4 % 1-.5; q = np.random.default_rng(99).permutation(np.arange(16) % 6).reshape(4, 4)[r, c]; d = np.hypot(u, v); w = np.arctan2(v, u)
+    line = lambda a, t=.045: np.clip(1.6-np.abs(a)/t, 0, 1)
+    F = [np.maximum(line(d-.30), line(d-.13)), np.maximum(line(np.hypot(u*.8+.05, v*1.5)-.24), line(np.abs(v)-np.clip(u-.18, 0, 1)*1.1)*(u > .18)*(u < .36)), np.maximum(line(v-.12*np.sin(u*12.6)+.16), line(v-.12*np.sin(u*12.6)-.12))*(np.abs(u) < .38), line(d-.06-.045*((w+d*0) % 6.2832)), np.maximum(line(np.abs(u)+np.abs(v)-.34), line(d-.10)), np.maximum(line(np.maximum(np.abs(u), np.abs(v))-.32), line(np.maximum(np.abs(u), np.abs(v))-.16))]
+    g = np.select([q == i for i in range(6)], F); e = np.clip(np.minimum(.5-np.abs(u), .5-np.abs(v))*22, 0, 1); f = noise(n, 98, 1.3); h = e*.9-g*.8+.10*f; return mix((214, 200, 176), (108, 90, 78), np.clip(g*.75+(1-e)*.7, 0, 1))*(.92+.10*f)[..., None], relief(h, 3)
+def sand(n=256):
+    y, x = np.mgrid[:n, :n]/n; f = noise(n, 101, 1.8); h = .5+.5*np.sin(2*np.pi*(y*9+f*.55)); g = noise(n, 102, .8); return mix((206, 184, 140), (250, 236, 200), np.clip(.2+.55*h+.18*g, 0, 1)), relief(h*.8+.06*g, 3)
+def caustic(n=128):
+    """Where the waves gather the light on the bottom."""
+    r = np.random.default_rng(103); p = r.uniform(0, 1, (26, 2)); y, x = np.mgrid[:n, :n]/n; x = x+.02*noise(n, 104, 1.8); d = np.sort(np.stack([np.hypot((x-a+.5) % 1-.5, (y-b+.5) % 1-.5) for a, b in p]), 0); k = np.clip(1-(d[1]-d[0])*13, 0, 1)**2.2; return np.dstack([np.full((n, n), 255.)]*3+[255*k])
+def shaft(n=64): y, x = np.mgrid[:n, :n]/(n-1); return np.dstack([np.full((n, n), 255.)]*3+[255*np.sin(np.pi*x)**1.6*np.clip(1-y, 0, 1)**1.1*np.clip(y*14, 0, 1)])
+def nightpanes(n=64):
+    """What shines in a window at night."""
+    y, x = np.mgrid[:n, :n]/n; o = np.zeros((n, n, 3))+(74, 48, 34); g = (x > .1) & (x < .9) & (y > .07) & (y < .93); l = np.clip(1.05-.5*np.hypot(x-.5, y-.55), 0, 1); o[g] = (np.dstack([255*l, 206*l, 116*l]))[g]; o[np.abs(x-.5) < .04] = (74, 48, 34); o[np.abs(y-.45) < .03] = (74, 48, 34); return o
 def dot(n, f):
     y, x = np.mgrid[:n, :n]/(n-1)*2-1; r = np.hypot(x, y); return np.dstack([np.full((n, n), 255.)]*3+[255*np.clip(f(r, np.arctan2(y, x)), 0, 1)])
 def picture(path): return np.asarray(Image.open(path).convert('RGB')).astype(float)
 def all_of():
     P = {}
-    for n, f in dict(tiles=tiles, plaster=plaster, stones=stones, bricks=bricks, waves=waves).items(): P[n], P[n+'^'] = f()
-    P.update(planks=planks(), openings=openings(), stripes=stripes(), cloth=cloth(), leaves=leaves(), cloud=sky_cloud(), glow=dot(128, lambda r, a: np.clip(1-r, 0, 1)**2.4), ball=dot(64, lambda r, a: (.92-r)*14), drop=dot(32, lambda r, a: (.85-r)*3), foam=dot(64, lambda r, a: np.clip(1-r, 0, 1)**1.2*(.75+.25*noise(64, 5, 1.2))), ring=dot(64, lambda r, a: np.exp(-((r-.78)/.09)**2)*(.7+.3*np.sin(a*5))))
+    for n, f in dict(tiles=tiles, plaster=plaster, stones=stones, bricks=bricks, waves=waves, fruit=fruit, rock=rock, glyphs=glyphs, sand=sand).items(): P[n], P[n+'^'] = f()
+    P.update(planks=planks(), openings=openings(), stripes=stripes(), cloth=cloth(), leaves=leaves(), cloud=sky_cloud(), caustic=caustic(), shaft=shaft(), panes=nightpanes(), glow=dot(128, lambda r, a: np.clip(1-r, 0, 1)**2.4), ball=dot(64, lambda r, a: (.92-r)*14), drop=dot(32, lambda r, a: (.85-r)*3), foam=dot(64, lambda r, a: np.clip(1-r, 0, 1)**1.2*(.75+.25*noise(64, 5, 1.2))), ring=dot(64, lambda r, a: np.exp(-((r-.78)/.09)**2)*(.7+.3*np.sin(a*5))))
     for w in ('pink', 'blue', 'gold'): a = Image.open(f'assets/skin-{w}.png').convert('RGB'); P[w] = np.asarray(a if w == 'pink' else a.resize((256, 256), Image.LANCZOS)).astype(float)
     return P

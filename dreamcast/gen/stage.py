@@ -9,10 +9,10 @@ def keys(k, soft=9):
     q = np.exp(-.5*(np.arange(-3*soft, 3*soft+1)/soft)**2); q /= q.sum(); a = np.array([np.convolve(np.pad(c, 3*soft, mode='edge'), q, 'valid') for c in a]); return lambda x: np.array([np.interp(x, T, c) for c in a]) if v.ndim > 1 else float(np.interp(x, T, a[0]))
 class Scene:
     def __init__(s, names, hulls, words): s.names, s.hulls, s.words, s.rows = names, hulls, words, []
-    def row(s, eye, see, sun, warm, cold, fogged, fog, shade, roll=0, veil=0, over=(0, 0, 0), drift=0, wind=0):
-        eye, see = V(*eye), V(*see); f = norm(see-eye); r = norm(np.cross(f, (0, 1, 0))); u = np.cross(r, f); c, d = np.cos(roll), np.sin(roll); r, u = r*c+u*d, u*c-r*d; s.eye, s.R, s.items = eye, np.stack([r, u, -f]), []; s.head = [struct.pack('<18f4I', *eye, *s.R.ravel(), *norm(sun), *fog, shade, argb(fogged), argb(warm), argb(cold), argb(over, veil)), 0, struct.pack('<2f', drift, wind), bytes(128), (eye, np.stack([r, u, -f]))]; s.rows.append((s.head, s.items))
+    def row(s, eye, see, sun, warm, cold, fogged, fog, shade, roll=0, veil=0, over=(0, 0, 0), drift=0, wind=0, lamp=(0, 0, 0, 0)):
+        eye, see = V(*eye), V(*see); f = norm(see-eye); r = norm(np.cross(f, (0, 1, 0))); u = np.cross(r, f); c, d = np.cos(roll), np.sin(roll); r, u = r*c+u*d, u*c-r*d; s.eye, s.R, s.items = eye, np.stack([r, u, -f]), []; s.head = [struct.pack('<22f4I', *eye, *s.R.ravel(), *norm(sun), *lamp, *fog, shade, argb(fogged), argb(warm), argb(cold), argb(over, veil)), 0, struct.pack('<2f', drift, wind), bytes(128), (eye, np.stack([r, u, -f]))]; s.rows.append((s.head, s.items))
     def seen(s, at, r): p = s.R@(at-s.eye); return p[2] < r and abs(p[0]) < -p[2]*.58+r*1.2 and abs(p[1]) < -p[2]*.44+r*1.2
-    def pack(s, i, at, m, size, arg, flags, c, a): return struct.pack('<3fH2BI10h', *at, i, int(np.clip(round(arg), 0, 255)), flags, argb(c, a), *np.clip(np.round(np.asarray(m)*8192), -32768, 32767).astype(int).ravel(), int(np.clip(round(size*256), 1, 32767)))
+    def pack(s, i, at, m, size, arg, flags, c, a): return struct.pack('<3fH2BI12h', *at, i, int(np.clip(round(arg), 0, 255)), flags, argb(c, a), *np.clip(np.round(np.asarray(m)*8192), -32768, 32767).astype(int).ravel(), int(np.clip(round(size*256), 1, 32767)), -1, 0)
     def put(s, name, at, m=np.eye(3), size=1., k=1., c=(255, 255, 255), a=255):
         """k: 0 to 1, how much sun gets there, or how far to the second pose."""
         i, r = s.names[name]; at = V(*at)
@@ -31,4 +31,18 @@ class Scene:
         for n, (h_, _) in enumerate(s.rows): a = n//every; m = np.logical_or.reduce(S[max(0, a-1):a+3]); h_[3] = np.packbits(np.pad(m, (0, 1024-len(m))), bitorder='little').tobytes()
         print('of', len(big), 'solids', round(float(np.mean([m.sum() for m in S])), 1), 'seen')
     def packed(s):
-        assert max(len(i) for _, i in s.rows) <= 512; return [h[0]+struct.pack('<2H', len(i), h[1])+h[2]+h[3]+b''.join(i) for h, i in s.rows]
+        """Every other row: what was between them serves to know who is who, for the demo puts them half way."""
+        assert max(len(i) for _, i in s.rows) <= 512; o = []; F = np.dtype([('p', '<3f4'), ('w', '<u4'), ('c', '<u4'), ('m', '<i2', 9), ('s', '<i2'), ('e', '<i2', 2)]); A = [np.frombuffer(b''.join(i), F) if i else np.zeros(0, F) for _, i in s.rows]
+        for n in range(0, len(A), 2):
+            h, i = s.rows[n]; a = A[n].copy()
+            if n+2 < len(A):
+                b, c = A[n+1], A[n+2]; kind = lambda q: q['w'] & 0x01ffffff if 0 else (q['w'] & 0xffff) | (q['w'] >> 24 & 1) << 16; ka, kb, kc = kind(a), kind(b), kind(c)
+                for k in np.unique(ka):
+                    x, y, z = np.flatnonzero(ka == k), np.flatnonzero(kb == k), np.flatnonzero(kc == k)
+                    if not len(z) or not len(y): continue
+                    f = lambda q: np.concatenate([q['p'], q['m']/8192.*60], 1).astype(float); X, Y, Z = f(a[x]), f(b[y]), f(c[z]); mid = (X[:, None]+Z[None])/2; e = np.linalg.norm(mid[:, :, None]-Y[None, None], axis=3).min(2)+.02*np.linalg.norm(X[:, None]-Z[None], axis=2); free = set(range(len(z)))
+                    for u in np.argsort(e.min(1)):
+                        w = min(free, key=lambda j: e[u, j], default=None)
+                        if w is not None and e[u, w] < 40: a['e'][x[u], 0] = z[w]; free.discard(w)
+            o.append(h[0]+struct.pack('<2H', len(i), h[1])+h[2]+h[3]+a.tobytes())
+        return o

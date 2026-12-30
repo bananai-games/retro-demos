@@ -27,7 +27,7 @@ class Gl:
 # the finer sorting, by pixel, loses a relief wherever something else shows through before it: not used
 OPT = dict(hle_bios='enabled', internal_resolution='640x480', alpha_sorting='per-triangle (normal)', threaded_rendering='disabled', enable_dsp='disabled', cable_type='VGA', broadcast='NTSC', region='USA', auto_skip_frame='disabled', frame_skipping='disabled', volume_modifier_enable='enabled', delay_frame_swapping='disabled', emulate_framebuffer='disabled', pvr2_filtering='disabled', texupscale='1', anisotropic_filtering='1', gdrom_fast_loading='disabled', sh4clock='200', mipmapping='enabled', fog='enabled', dc_32mb_mod='disabled')
 class Console:
-    def __init__(s, rom='build/demo.elf', options={}, core=CORE, loud=False):
+    def __init__(s, rom='build/demo.gdi', options={}, core=CORE, loud=False):
         s.gl = Gl(); s.L = C.CDLL(os.path.abspath(core)); s.snd, s.log, s.asked, s.pic, s.hw, s.new = [], [], {}, None, None, 0; s.dir = C.c_char_p(os.path.abspath('build').encode()); s.opt = {k: C.c_char_p(v.encode()) for k, v in {**OPT, **options}.items()}
         LOG = C.CFUNCTYPE(None, C.c_int, C.c_char_p, *[C.c_uint64]*6)
         def say(lv, f, *a):
@@ -59,3 +59,6 @@ class Console:
     def image(s): return Image.frombytes('RGBA', (W, H), s.pic).convert('RGB').transpose(Image.FLIP_TOP_BOTTOM) if s.pic else Image.new('RGB', (W, H))
     def ram(s, at, n): return C.string_at(s.mem+(at & 0xffffff), n)
     def poke(s, at, b): C.memmove(s.mem+(at & 0xffffff), b, len(b))
+def leave():
+    """The core falls over when it is closed: the process ends without closing it."""
+    sys.stdout.flush(); k = C.WinDLL('kernel32'); k.GetCurrentProcess.restype = V; k.TerminateProcess.argtypes = [V, U]; k.TerminateProcess(k.GetCurrentProcess(), 0)

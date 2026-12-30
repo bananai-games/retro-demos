@@ -6,7 +6,7 @@ class Demo(Console):
     """The demo, asked for one picture after the other through `talk` in src/main.c."""
     def __init__(s, *a, **k):
         super().__init__(*a, **k); s.at = None
-        for i in range(900):
+        for i in range(2400):
             s.snd = []; s.run()
             if s.at is None:
                 m = C.string_at(s.mem, 1 << 24); q = m.find(MAGIC)
@@ -18,12 +18,13 @@ class Demo(Console):
     def word(s, k): return struct.unpack('<I', s.ram(s.at+k*4, 4))[0]
     def picture(s, n):
         s.poke(s.at+20, struct.pack('<I', n+1))
-        for _ in range(60):
+        for _ in range(1500):
             s.run(False)
             if s.word(6) == n+1: break
         [s.run(k == 3) for k in range(4)]; return s.image()
     def cost(s): return dict(zip('busy wait corners faces mods bytes late'.split(), (s.word(k) for k in range(7, 14))))
 if __name__ == '__main__':
     d = Demo(); P = []
-    for a in sys.argv[1:]: n = round(float(a[1:])*112) if a[0] == 'b' else int(a); P.append(d.picture(n)); print(n, d.cost())
-    print(sheet(P, 'build/shots.png', 3, 1 if len(P) < 5 else .75))
+    for a in sys.argv[1:]: n = round(float(a[1:])*112) if a[0] == "b" else int(a); P.append(d.picture(n)); print(n, d.cost())
+    print(sheet(P, f'build/shots{os.environ.get("SHOTS", "")}.png', 3, 1 if len(P) < 5 else .75))
+    leave()

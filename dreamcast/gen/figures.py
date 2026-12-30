@@ -14,9 +14,9 @@ def hulls(G):
 def facing(f, up=(0, 1, 0), roll=0.):
     """Looking along f."""
     f = norm(f); r = norm(np.cross(up, f)); u = np.cross(f, r); c, d = np.cos(roll), np.sin(roll); return np.stack([r*c+u*d, u*c-r*d, f], 1)
-def axolotl(s, at, R, who='pink', size=1., t=0, legs=(0, 0), arms=(0, 0), out=(0, 0), flutter=1., tail=None, sun=1., shadow=0):
+def axolotl(s, at, R, who='pink', size=1., t=0, legs=(0, 0), arms=(0, 0), out=(0, 0), flutter=1., tail=None, sun=1., shadow=0, far_at=None):
     """legs, arms: how far forward each is (turns of 1024); out: how far each arm is raised; shadow: how long its shadow is."""
-    at = V(*at); far = '.'*int(np.linalg.norm(at-s.eye) > (500 if who == 'pink' else 480)); g = sn(t*12)*22*flutter
+    at = V(*at); far = '.'*int(np.linalg.norm(at-s.eye) > (far_at or (500 if who == 'pink' else 480))); g = sn(t*12)*22*flutter
     for i, (n, p, a, k) in enumerate(LIMBS):
         a = list(a); hold = (V(0, 0, 0), np.eye(3))
         if 0 < i < 7: a[2] += -g if i & 1 else g
@@ -27,4 +27,10 @@ def axolotl(s, at, R, who='pink', size=1., t=0, legs=(0, 0), arms=(0, 0), out=(0
         else: X = np.eye(3)
         q = R@X@(F@rot(*a)@F); w = at+R@(F@V(*p))*size; s.put(f'{who}_{n}{far}', w, q, k*size, sun)
         if shadow:
-            for h in {'BODY': ('HEAD', 'TORSO'), 'ARM': ('LIMB_ARM',), 'ARM_L': ('LIMB_ARM_L',)}.get(n, (n,)): s.shadow(h, w, q, k*size, shadow)
+            for h in {'BODY': ('HEAD', 'TORSO'), 'ARM': ('LIMB_ARM',), 'ARM_L': ('LIMB_ARM_L',)}.get(n, (n,)) if who == 'pink' or n in ('BODY', 'TAIL') or who == 'stone' and n == 'LEG' else (): s.shadow(h, w, q, k*size, shadow)
+def dancer(S, who, **pose):
+    """The one who is far, all in one solid, in one pose."""
+    class Stub:
+        eye = V(0, 0, 1e6)
+        def put(s, n, at, m=np.eye(3), size=1., *a): o.add(S[n], V(*at), m, size)
+    o = Mesh(); axolotl(Stub(), (0, 0, 0), np.eye(3), who, **pose); return o

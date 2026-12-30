@@ -1,6 +1,6 @@
-"""python gen/assets.py: build/assets.bin, all that the program holds beside its code: solids, pictures, rows, words, sounds, song."""
+"""python gen/assets.py [2 5]: each scene, or those, into build/: its solids, rows and words, and apart its pictures; then the disc."""
 import sys, os; sys.path.insert(0, 'gen')
-import scene1, song, pictures; from kit import *; from stage import Scene
+import importlib, subprocess, song, pictures, disc; from kit import *; from stage import Scene
 from PIL import ImageDraw, ImageFont, ImageFilter
 def word(text, w=512, h=64, size=40):
     """In white with a dark edge; the font is Outfit (SIL OFL)."""
@@ -19,22 +19,28 @@ def sides(m):
     for F in G.values():
         p = Mesh(); k = {q: i for i, q in enumerate(dict.fromkeys(i for f in F for i in f[:3]))}; I = list(k); p.v, p.n, p.c, p.t = ([a[i] for i in I] for a in (m.v, m.n, m.c, m.t)); p.plain, p.relief = m.plain[I], m.relief[I]; p.f = [(k[a], k[b], k[c], h) for a, b, c, h in F]; o.append(p)
     return o
-def build(M=scene1):
-    D = Data(); P = pictures.all_of(); EVEN.update({n: float(norm(np.dstack([a, np.ones(a.shape[:2])]))[..., 2].mean()) for n, a in P.items() if a.shape[2] == 2}); cloud = []; S, G, still, boxes, names = {}, {}, [], [], {}; table = []
-    def add(m, h=None, long=0, lit=False):
-        if not lit: baked(m, scene1.SUN, scene1.WARM, scene1.COLD)
-        elif any(f[3].bump for f in m.f): c = m.c; baked(m, scene1.SUN, scene1.WARM, scene1.COLD); m.plain = np.array(c)[:, :3]; m.c = [(*np.clip(np.array(q[:3])*1.35, 0, 255), q[3]) for q in c]
+def build(k):
+    M = importlib.import_module(f'scene{k}');     D = Data(); GROUND = getattr(M, 'GROUND', (250, 200, 164)); P = pictures.all_of(); EVEN.update({n: float(norm(np.dstack([a, np.ones(a.shape[:2])]))[..., 2].mean()) for n, a in P.items() if a.shape[2] == 2}); cloud = []; S, G, still, boxes, names = {}, {}, [], [], {}; table = []
+    def add(m, h=None, long=0, lit=False, reach=0):
+        """reach: from how far it is worth drawing, 0 always."""
+        if not lit: baked(m, M.SUN, M.WARM, M.COLD, GROUND)
+        elif any(f[3].bump for f in m.f): c = m.c; baked(m, M.SUN, M.WARM, M.COLD, GROUND); m.plain = np.array(c)[:, :3]; m.c = [(*np.clip(np.array(q[:3])*1.35, 0, 255), q[3]) for q in c]
         q = -1
         if h and long: q = len(G); G[f'still {q}'] = h
         if h: v = np.array(h[0], float); boxes.append((v.min(0), v.max(0)))
-        for k, p in enumerate(sides(m) if h else [m]): still.append((len(table), -1 if k else q, long, 0)); cloud.append(sown(p, len(cloud))); table.append(solid(D, p, P))
+        for k, p in enumerate(sides(m) if h else [m]): still.append((len(table), -1 if k else q, long, reach)); cloud.append(sown(p, len(cloud))); table.append(solid(D, p, P))
     M.stand(add); stood = len(table); M.solids(S, G)
     for n, m in S.items():
         if n.endswith('~'): continue
         names[n] = (len(table), np.linalg.norm(np.array(m.v), axis=1).max()); table.append(solid(D, m, P, S.get(n+'~')))
-    hn = {n: i for i, n in enumerate(G)}; H = [hull(D, *G[n]) for n in G]; words = [w for *_, w in M.WORDS]; W = [D.picture('word '+w, word(w)) for w in words]
-    s = Scene(names, hn, words); M.play(s, boxes); s.look(np.concatenate(cloud)); rows = s.packed(); at = [D.put(r, 4) for r in rows]; snd, notes, nn = song.build(); so = [(D.put(b), len(b), n, song.RATE, l) for _, b, n, l, _ in snd]
-    head = [len(rows), D.put(struct.pack(f'<{len(at)}I', *at)), len(table), D.put(b''.join(table)), len(D.pics), D.put(b''.join(D.pics)), len(still), D.put(np.array(still, '<f4').tobytes()), len(snd), D.put(b''.join(struct.pack('<4Ii', *q) for q in so)), nn, D.put(notes), len(W), D.put(struct.pack(f'<{len(W)}I', *W)), len(H), D.put(b''.join(H))]
-    D.b[:64] = struct.pack('<16I', *head); open('build/assets.bin', 'wb').write(D.b); pic = sum(struct.unpack('<2H3I', p)[3] for p in D.pics)
-    print(len(table), 'solids', stood, 'of them still;', len(D.pics), 'pictures,', pic//1024, 'KB;', len(H), 'hulls;', len(rows), 'rows,', sum(map(len, rows))//1024, 'KB, items at most', max(len(i) for _, i in s.rows), '; sounds', sum(q[1] for q in so)//1024, 'KB; in all', len(D.b)//1024, 'KB')
-if __name__ == '__main__': os.makedirs('build', exist_ok=True); build()
+    D.painted(); hn = {n: i for i, n in enumerate(G)}; H = [hull(D, *G[n]) for n in G]; words = [w for *_, w in M.WORDS]; W = [D.picture('word '+w, word(w)) for w in words]
+    s = Scene(names, hn, words); M.play(s, boxes); s.look(np.concatenate(cloud)); count = len(s.rows); assert count == M.BARS*112, count; rows = s.packed(); at = [D.put(r, 4) for r in rows]
+    head = [count, D.put(struct.pack(f'<{len(at)}I', *at)), len(table), D.put(b''.join(table)), len(D.pics), D.put(b''.join(D.pics)), len(still), D.put(np.array(still, '<f4').tobytes()), len(W), D.put(struct.pack(f'<{len(W)}I', *W)), len(H), D.put(b''.join(H))]
+    D.b[:48] = struct.pack('<12I', *head); open(f'build/scene{k}.bin', 'wb').write(D.b); open(f'build/scene{k}.pic', 'wb').write(D.shelf)
+    print(f'scene {k}:', len(table), 'solids,', stood, 'still;', len(D.pics), 'pictures,', len(D.shelf)//1024, 'KB;', len(H), 'hulls;', count, 'pictures of', sum(map(len, rows))//1024, 'KB, items at most', max(len(i) for _, i in s.rows), '; the rest', (len(D.b)-sum(map(len, rows)))//1024, 'KB', flush=True)
+if __name__ == '__main__':
+    os.makedirs('build', exist_ok=True); some = [int(a) for a in sys.argv[1:] if a.isdigit()]
+    if 'one' in sys.argv: build(some[0])
+    else:
+        jobs = [subprocess.Popen([sys.executable, 'gen/assets.py', 'one', str(k)]) for k in some or range(1, 7)]; bad = [j.wait() for j in jobs]
+        if any(bad): sys.exit(1)

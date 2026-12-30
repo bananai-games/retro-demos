@@ -1,10 +1,10 @@
 """assets/song.txt and the recorded instruments, made ready for the sound chip: which sound, how fast, how loud, when."""
 import numpy as np, struct, wave
-STEP, BARS, RATE = 7, 11, 22050         # a step is seven television pictures, a bar sixteen steps
+STEP, BARS, RATE = 7, 80, 22050         # a step is seven television pictures, a bar sixteen steps
 NAMES = 'C C# D D# E F F# G G# A A# B'.split(); NOTE = {n: i for i, n in enumerate(NAMES)}; NOTE.update(Db=1, Eb=3, Gb=6, Ab=8, Bb=10)
 # part: how many voices, instrument, loudness, side (-1 to 1), then in television pictures: rises, sinks to, in, ends
 PARTS = dict(pad=(4, 'strings', .20, 0, (16, .8, 60, 26)), harp=(4, 'harp', .30, .3, (0, .15, 70, 20)), lead=(2, 'flute', .34, -.12, (3, .75, 40, 12)), synth=(2, 'lead', .15, .2, (1, .7, 30, 10)), horn=(3, 'brass', .22, -.3, (3, .7, 40, 10)), bass=(1, 'bass', .52, 0, (0, .55, 50, 5)), choir=(3, 'choir', .26, 0, (18, .9, 60, 30)), bell=(2, 'bell', .24, -.45, (0, .1, 90, 30)), beat=(3, None, .46, 0, None), tick=(2, None, .22, .25, None), boom=(2, None, .4, 0, None))
-DRUM = dict(k=('kick', 1), s=('snare', .8), h=('hat', .6), o=('open', .7), d=('drum', 1), x=('crash', .7), w=('sweep', .7)); GAIN = .62
+DRUM = dict(k=('kick', 1), s=('snare', .8), h=('hat', .6), o=('open', .7), d=('drum', 1), x=('crash', .7), w=('sweep', .7)); GAIN = .55
 def sounds():
     o = []
     for l in open('assets/sounds/list.txt'):

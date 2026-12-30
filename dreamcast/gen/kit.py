@@ -3,7 +3,7 @@ picture goes from 0 to 1, and on. A part is what is drawn in one way (Way) with 
 import numpy as np, struct
 from PIL import Image
 from collections import namedtuple
-LIT, BLEND, ADD, SHADED, TWOSIDED, NOFOG, WAVE, MOVES, CLAMP, ALPHA, NOMIP = (1 << k for k in range(11))
+LIT, BLEND, ADD, SHADED, TWOSIDED, NOFOG, WAVE, MOVES, CLAMP, ALPHA, NOMIP, CARVED = (1 << k for k in range(12))
 RGB565, ARGB4444, BUMP = 1 << 27, 2 << 27, 4 << 27
 V = lambda *a: np.array(a, float)
 def norm(v): v = np.asarray(v, float); return v/np.maximum(1e-9, np.linalg.norm(v, axis=-1, keepdims=True))
@@ -14,7 +14,7 @@ def rot(x=0, y=0, z=0):
 Way = namedtuple('Way', 'kind pic bump', defaults=(None, None))
 class Data:
     """Everything the demo holds, and where."""
-    def __init__(s): s.b, s.pics, s.names = bytearray(64), [], {}
+    def __init__(s): s.b, s.shelf, s.pics, s.names, s.paints = bytearray(64), bytearray(), [], {}, {}
     def put(s, b, k=32): s.b.extend(bytes(-len(s.b) % k)); s.b += b; return len(s.b)-len(b)
     def picture(s, name, a, fmt=None):
         """a: h by w by 3 (colours), by 4 (with how much it hides), or by 2 (a relief: how it leans to u and to v)."""
@@ -22,7 +22,27 @@ class Data:
         h, w, n = a.shape; fmt = fmt or {3: RGB565, 4: ARGB4444, 2: BUMP}[n]; levels = [a.astype(float)]
         if h == w:
             while levels[-1].shape[0] > 1: q = levels[-1]; levels.append((q[::2, ::2]+q[1::2, ::2]+q[::2, 1::2]+q[1::2, 1::2])/4)
-        b = b''.join([bytes(6)]*(h == w)+[twiddled(coded(q, fmt)) for q in levels[::-1]]); s.names[name] = len(s.pics); s.pics.append(struct.pack('<2H3I', w, h, fmt, len(b), s.put(b))); return s.names[name]
+        b = b''.join([bytes(6)]*(h == w)+[twiddled(coded(q, fmt)) for q in levels[::-1]]); s.names[name] = len(s.pics); s.shelf.extend(bytes(-len(s.shelf) % 32)); s.pics.append(struct.pack('<2H3I', w, h, fmt, len(b), len(s.shelf))); s.shelf += b; return s.names[name]
+    def painted(s):
+        """The colours of what is lit by the demo and has no picture: small squares of one picture, known only at the end."""
+        a = np.zeros((32, 64, 3))
+        for c, i in s.paints.items(): a[i//16*4:i//16*4+4, i % 16*4:i % 16*4+4] = c
+        b = twiddled(coded(a, RGB565)); i = s.names.get('paints')
+        if i is not None: at = struct.unpack('<2H3I', s.pics[i])[4]+struct.unpack('<2H3I', s.pics[i])[3]-len(b); s.shelf[at:at+len(b)] = b
+    def paint(s, m, pose):
+        """Its faces, each of one colour, onto that picture."""
+        s.picture('paints', np.zeros((32, 64, 3))); F = []; have = {}; new = [[], [], [], [], [], [], []]
+        for a, b, c, h in m.f:
+            if h.kind & LIT and not h.pic:
+                q = tuple(int(round(np.mean([m.c[i][k] for i in (a, b, c)])/16))*16 for k in range(3)); i = s.paints.setdefault(q, len(s.paints)); assert i < 128; t = ((i % 16+.5)/16, (i//16+.5)/8); I = []
+                for j in (a, b, c):
+                    if (j, i) not in have:
+                        have[j, i] = len(m.v); m.v.append(m.v[j]); m.n.append(m.n[j]); m.c.append((255, 255, 255, 255)); m.t.append(t)
+                        if pose: pose.v.append(pose.v[j]); pose.n.append(pose.n[j]); pose.c.append(pose.c[j]); pose.t.append(t)
+                    I.append(have[j, i])
+                F.append((*I, h._replace(kind=h.kind | NOMIP, pic='paints')))
+            else: F.append((a, b, c, h))
+        m.f = F
 TURN = np.pi/4           # the angles begin half way between u and v, where few things lean: between the last and the first the chip's filter errs
 DITHER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])/16-.47
 def coded(a, fmt):
@@ -78,6 +98,13 @@ def baked(m, sun, warm, cold, ground=(250, 200, 164)):
             for i in (a, b, c): B[i] += t
     lu, lv, ln = (L*T).sum(1), (L*norm(B)).sum(1), np.clip((L*N).sum(1), .05, 1); s = np.sqrt(np.maximum(1e-6, 1-ln**2)); h = np.where(lit, .55, .32)*soft; k1, k2, k3 = 1-h, h*ln, h*s; q = (np.arctan2(lv, lu)+TURN) % (2*np.pi)/(2*np.pi); flat = np.where(has, k1+k2*even, 1)
     o = C[:, :3]/255*(amb+np.array(warm)*d); m.plain = np.clip(o, 0, 255); o = o/np.maximum(.6, flat)[:, None]; m.c = [(*np.clip(p, 0, 255), a) for p, a in zip(o, C[:, 3])]; f = lambda v: np.clip(np.round(v*255), 0, 255).astype(int); m.relief = f(k1) << 24 | f(k2) << 16 | f(k3) << 8 | f(q); return m
+def carving(m):
+    """For stone whose light is worked out by the demo: how each corner looks, and which way u grows, in bytes."""
+    m.shine(); P, U, N = np.array(m.v), np.array(m.t), np.array(m.n); T, B = np.zeros((len(P), 3)), np.zeros((len(P), 3))
+    for a, b, c, h in m.f:
+        e, f = P[b]-P[a], P[c]-P[a]; (u1, v1), (u2, v2) = U[b]-U[a], U[c]-U[a]; D = np.sign(u1*v2-u2*v1) or 1
+        for i in (a, b, c): T[i] += (e*v2-f*v1)*D; B[i] += (f*u1-e*u2)*D
+    T = norm(T-N*(T*N).sum(1)[:, None]); g = np.where((np.cross(N, T)*B).sum(1) < 0, -1, 1); k = lambda V_: [sum((int(round(x*127)) & 255) << s for x, s in zip(v, (16, 8, 0))) for v in V_]; m.looks = [(n, t | (0x81 if q < 0 else 1) << 24) for n, t, q in zip(k(N), k(T), g)]; return m
 def strips(F):
     """Triangles (three corners each) into long strips that turn each time."""
     E = {}; left = set(range(len(F))); o = []
@@ -99,16 +126,16 @@ def strips(F):
 argb = lambda c, a=255: int(np.clip(a, 0, 255)) << 24 | int(np.clip(c[0], 0, 255)) << 16 | int(np.clip(c[1], 0, 255)) << 8 | int(np.clip(c[2], 0, 255))
 def solid(D, m, pictures, pose=None):
     """The mesh, part by part; pose: the same mesh, bent."""
-    m.shine(); pose and pose.shine(); W, o = {}, []
+    m.shine(); pose and pose.shine(); W, o = {}, []; any(f[3].kind & LIT and not f[3].pic and any(min(m.c[i][:3]) < 240 for i in f[:3]) for f in m.f) and D.paint(m, pose); any(f[3].kind & CARVED for f in m.f) and carving(m)
     for f in m.f: W.setdefault(f[3], []).append(f[:3])
-    P = np.array(m.v); mid = (P.min(0)+P.max(0))/2 if not any(w.kind & LIT for w in W) else V(0, 0, 0); r = np.linalg.norm(P-mid, axis=1).max()
+    P = np.array(m.v); mid = (P.min(0)+P.max(0))/2 if not any(w.kind & (LIT | CARVED) for w in W) else V(0, 0, 0); r = np.linalg.norm(P-mid, axis=1).max()
     for w, F in W.items():
         for at in range(0, len(F), 3000):
             G = F[at:at+3000]; have, tri = {}, []
             for f in G: tri.append(tuple(have.setdefault(tuple(np.round((*m.v[i], *m.t[i], *m.n[i], *m.c[i]), 3)), (len(have), i))[0] for i in f))
             tri = [t for t in tri if len(set(t)) == 3]; ids = [i for _, i in have.values()]; assert len(ids) <= 4096, len(ids); rel = getattr(m, 'relief', None)
-            def corners(m): return b''.join(struct.pack('<5f', *m.v[i], *m.t[i])+(struct.pack('<3f', *m.n[i]) if w.kind & LIT else struct.pack('<3I', argb(m.c[i], m.c[i][3]), argb(m.plain[i], m.c[i][3]) if hasattr(m, 'plain') else argb(m.c[i], m.c[i][3]), int(rel[i]) if rel is not None else 0)) for i in ids)
-            s = strips(tri); o.append(struct.pack('<I2i5I', w.kind, *(D.picture(p, pictures[p]) if p else -1 for p in (w.pic, w.bump)), len(ids), D.put(corners(m)), len(s), D.put(np.array(s, '<u2').tobytes()), D.put(corners(pose)) if pose else 0))
+            def corners(m): return b''.join(struct.pack('<5f', *m.v[i], *m.t[i])+(struct.pack('<3f', *m.n[i]) if w.kind & LIT else struct.pack('<3I', argb(m.c[i], m.c[i][3]), *m.looks[i]) if w.kind & CARVED else struct.pack('<3I', argb(m.c[i], m.c[i][3]), argb(m.plain[i], m.c[i][3]) if hasattr(m, 'plain') else argb(m.c[i], m.c[i][3]), int(rel[i]) if rel is not None else 0)) for i in ids)
+            s = strips(tri); o.append(struct.pack('<I2i5I', w.kind, *((D.names[p] if p == 'paints' else D.picture(p, pictures[p])) if p else -1 for p in (w.pic, w.bump)), len(ids), D.put(corners(m)), len(s), D.put(np.array(s, '<u2').tobytes()), D.put(corners(pose)) if pose else 0))
     return struct.pack('<f2I3f', r, len(o), D.put(b''.join(o)), *mid)
 def hull(D, v, F):
     """A closed solid of few faces, that throws a shadow; F: its triangles, all seen from outside."""
