@@ -11,6 +11,7 @@ Small demos for old consoles, one folder each, made with Claude.
 - `jaguar/` - 1993, a cartridge of 3.1 MB: six scenes, 2:25: https://youtu.be/X2FAG8nMrTY
 - `saturn/` - 1994, a disc of 4 MB: six scenes, 2:26: https://youtu.be/OMsQf_Gzuv8
 - `playstation/` - 1994, a program of 1050 KB: six scenes, 2:37: https://youtu.be/G1fJQgicUWI
+- `nintendo64/` - 1996, a cartridge of 14 MB, with the Expansion Pak: six scenes, 2:29: https://youtu.be/L2a5rmYcj3A
 
 `shared/` holds what the later ones have in common: the emulator run from Python, the film.
 
@@ -92,13 +93,21 @@ Click a picture to watch its film.
   <a href="https://youtu.be/G1fJQgicUWI"><img src="screenshots/playstation-3.png" width="32%" alt="PlayStation: The slide"></a>
 </p>
 
+### Nintendo 64
+
+<p>
+  <a href="https://youtu.be/L2a5rmYcj3A"><img src="screenshots/nintendo64-1.png" width="32%" alt="Nintendo 64: The whale with an island on its back"></a>
+  <a href="https://youtu.be/L2a5rmYcj3A"><img src="screenshots/nintendo64-2.png" width="32%" alt="Nintendo 64: The river race"></a>
+  <a href="https://youtu.be/L2a5rmYcj3A"><img src="screenshots/nintendo64-3.png" width="32%" alt="Nintendo 64: The castle of crystal"></a>
+</p>
+
 ## Licences
 
 - **Code** (every program and script): MIT, see `LICENSE`.
 - **Pictures, models, sounds and music** (everything under an `assets/` folder, and the same content where a
   source file holds it as data): Creative Commons Attribution 4.0, see `LICENSE-ASSETS`. Credit
   "Bananai, bananai.games". The characters are excepted, see below, and so is the font Outfit in
-  `jaguar/assets/` and `saturn/assets/`, which is under the SIL Open Font License (`OFL-outfit.txt` beside it).
+  `jaguar/assets/`, `saturn/assets/` and `nintendo64/assets/`, which is under the SIL Open Font License (`OFL-outfit.txt` beside it).
 - **The characters of Axo Neon** (the axolotls, the animals, the anglerfish and the giants): all rights reserved. Neither
   licence covers them, in any form: pictures, screenshots, models, animations, or the same content held as data or drawn by a
   program. You may build and run the demos as they are; to publish something of your own made from them, put your own
