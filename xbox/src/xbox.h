@@ -16,6 +16,6 @@ static inline float sqrtf_(float a) { __asm__("sqrtss %0,%0" : "+x"(a)); return 
 static inline float absf(float a) { return a < 0 ? -a : a; }
 #define MHZ 733
 void *memcpy(void *, const void *, __SIZE_TYPE__); void *memset(void *, int, __SIZE_TYPE__);
-void disc_read(u32 sector, u32 many, void *to);
+void disc_ask(u32 sector, u32 many, void *to); int disc_done(void); void disc_read(u32 sector, u32 many, void *to);
 void song_start(const u32 *song); void song_more(void); void song_piece(s16 *o, int n);
-extern volatile u32 song_go, song_tick, song_want;
+extern volatile u32 song_go, song_tick, song_want; extern volatile float song_muffle;

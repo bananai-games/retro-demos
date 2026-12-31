@@ -8,7 +8,7 @@ typedef struct { const s16 *s; u32 i, frac, step, end, loop; int on; float v, to
 #define RING 16
 #define ECHO 16384
 static Voice voice[MANY]; static s16 ring[RING][PIECE*2] __attribute__((aligned(16))); static u32 table[32][2] __attribute__((aligned(16))); static s32 mix[1024*2]; static float echo[2][ECHO]; static u32 echo_at;
-static const u32 *song; static u32 at, tick, left, put, part; volatile u32 song_go, song_tick, song_want;
+static const u32 *song; static u32 at, tick, left, put, part; volatile u32 song_go, song_tick, song_want; volatile float song_muffle; static float low[2][2], dull;
 static void beat(void) {
     const Sound *S = (const Sound *)((const u8 *)song+song[1]); const Note *N = (const Note *)((const u8 *)song+song[3]);
     for (; at < song[2] && N[at].when <= tick; at++) {
@@ -39,9 +39,10 @@ void song_piece(s16 *o, int many) {
         if (!left) { beat(); int off = (int)(tick-song_want); part += 4; left = 800+(part >= 5 ? (part -= 5, 1) : 0)+(off > 5 ? 4 : off < 1 ? -4 : 0); }      /* a television picture lasts 800.8 samples */
         int m = many-n < (int)left ? many-n : (int)left; some(mix+n*2, m); n += m; left -= m;
     }
+    dull += (song_muffle-dull)*.15f; float open = 1-.965f*dull;       /* under water the high notes do not arrive */
     for (int i = 0; i < many; i++) for (int e = 0; e < 2; e++) {
         float x = mix[i*2+e]*(.5f/256); u32 p = echo_at+i; float *E = echo[e], y = E[(p-(e ? 10655 : 9632)) & (ECHO-1)]*.5f+echo[!e][(p-(e ? 5861 : 6770)) & (ECHO-1)]*.38f;
-        E[p & (ECHO-1)] = x*.34f+y*.62f+1e-15f; x += y*.75f; x = x > 24000 ? 24000+(x-24000)*.25f : x < -24000 ? -24000+(x+24000)*.25f : x; o[i*2+e] = x > 32767 ? 32767 : x < -32768 ? -32768 : x;
+        E[p & (ECHO-1)] = x*.34f+y*.62f+1e-15f; x += y*.75f; x = x > 24000 ? 24000+(x-24000)*.25f : x < -24000 ? -24000+(x+24000)*.25f : x; low[e][0] += (x-low[e][0])*open; low[e][1] += (low[e][0]-low[e][1])*open; x = low[e][1]*(1+.5f*dull); o[i*2+e] = x > 32767 ? 32767 : x < -32768 ? -32768 : x;
     }
     echo_at += many;
 }

@@ -29,6 +29,15 @@ def ripples(n=256):
 def cube(n=64):
     """Six squares round the middle: whatever way one looks, the way itself, one long."""
     q = (np.arange(n)+.5)/n*2-1; u, v = np.meshgrid(q, q); e = np.ones((n, n)); return [norm(np.dstack(f))*127.5+127.5 for f in ((e, -v, -u), (-e, -v, u), (u, e, v), (u, -e, -v), (u, -v, e), (-u, -v, -e))]
+def slide(n=256):
+    """The city's sky as a car's body sees it: dark, with rows of lamps and signs that pass."""
+    r = np.random.default_rng(41); im = Image.new('RGB', (n, n), (22, 16, 44)); d = ImageDraw.Draw(im); C = [(255, 226, 170), (255, 70, 160), (60, 200, 255), (255, 170, 60), (180, 100, 255), (120, 255, 140)]
+    for i in range(8): y = i*32+8; d.rectangle((40, y, 58, y+15), C[0]); d.rectangle((198, y+8, 216, y+23), C[0])
+    for i in range(26): x, y, w, h = *r.integers(0, n, 2), r.integers(8, 30), r.integers(8, 44); d.rectangle((int(x), int(y), int(x+w), int(y+h)), C[int(r.integers(1, 6))])
+    return np.asarray(Image.fromarray(np.tile(np.asarray(im), (3, 3, 1))).filter(ImageFilter.GaussianBlur(3.5))).astype(float)[n:2*n, n:2*n]*1.1
+def leaning(h, k):
+    """A relief as a picture: which way each point of it looks (red, green, blue), and how light it is."""
+    dx, dy = (np.roll(h, -1, 1)-np.roll(h, 1, 1))*k, (np.roll(h, -1, 0)-np.roll(h, 1, 0))*k; N = norm(np.dstack([-dx, -dy, np.ones_like(h)])); return N*127.5+127.5
 def pictures():
     P = world.more(world.pictures()); f = old.noise; n = 256; y, x = np.mgrid[:n, :n]/n; joint = lambda u, k: np.clip(np.minimum(u, 1-u)*k, 0, 1); full = lambda v: np.full((8, 8, 3), float(v)); P['white'] = full(255)
     r = np.random.default_rng(4); Y = y*16; row = np.floor(Y).astype(int); X = x*10+.5*(row % 2); col = np.floor(X).astype(int) % 10; t = r.uniform(.72, 1.15, (16, 10))[row, col]; e = np.clip(joint(Y % 1, 5)*joint(X % 1, 8)*1.3, 0, 1)**.6; l = (74+15*f(n, 22, 1.2)+11*f(n, 23, .6))*t*(.34+.66*e); P['cobble'] = np.dstack([l*.92, l*.95, l*1.10])
@@ -49,4 +58,4 @@ def pictures():
     def cup(d, k, t): d.line((36*k, 40*k, 46*k, 112*k, 82*k, 112*k, 92*k, 40*k, 36*k, 40*k), 255, t, 'curve'); d.line((66*k, 40*k, 78*k, 12*k, 90*k, 12*k), 255, t, 'curve'); [d.ellipse((a*k, b*k, (a+9)*k, (b+9)*k), fill=255) for a, b in ((50, 96), (62, 98), (73, 95), (57, 85), (68, 86))]
     def arrow(d, k, t): d.line((20*k, 64*k, 100*k, 64*k), 255, t); d.line((72*k, 34*k, 104*k, 64*k, 72*k, 94*k), 255, t, 'curve')
     P['s7'] = tube(fish, 256, 128, PINK); P['s8'] = tube(cup, 128, 128, LIME); P['s9'] = tube(arrow, 128, 128, AMBER)
-    P['ripples'] = ripples(); P['cube'] = cube(); a = np.zeros((64, 16, 4)); a[..., :3] = 255; yy, xx = np.mgrid[:64, :16]; a[..., 3] = 255*np.exp(-((xx-7.5)/2.8)**2)*np.sin(np.pi*(yy+.5)/64); P['needle'] = a; y, x = (np.mgrid[:64, :64]+.5)/64; P['ray'] = np.dstack([np.full((64, 64), 255.)]*3+[255*np.exp(-((x-.5)/(.07+.12*y))**2)*(1-.45*y)*np.clip((1-y)*9, 0, 1)]); return P
+    P['slide'] = slide(); h = f(128, 71, 1.9)*1.0+.25*f(128, 72, 1.2); g = lambda a: np.clip(64+34*(np.roll(h, -1, a)-np.roll(h, 1, a))*2.2, 1, 127); P['glassy'] = np.dstack([np.full((128, 128), 64.), g(0), g(1), np.full((128, 128), 255.)]); P['ripples'] = ripples(); P['cube'] = cube(); a = np.zeros((64, 16, 4)); a[..., :3] = 255; yy, xx = np.mgrid[:64, :16]; a[..., 3] = 255*np.exp(-((xx-7.5)/2.8)**2)*np.sin(np.pi*(yy+.5)/64); P['needle'] = a; y, x = (np.mgrid[:64, :64]+.5)/64; P['ray'] = np.dstack([np.full((64, 64), 255.)]*3+[255*np.exp(-((x-.5)/(.07+.12*y))**2)*(1-.45*y)*np.clip((1-y)*9, 0, 1)]); return P
