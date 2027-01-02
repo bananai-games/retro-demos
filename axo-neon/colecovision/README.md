@@ -28,13 +28,20 @@ Code, pictures and music were made with Claude. No line of Coleco's is included.
 
 ## On a real cartridge
 
-[`label/sheet.pdf`](label/sheet.pdf) is an A4 page to print at 100%: a front of 70
-by 89 mm, whose top strip folds over the end, and a card for the back, in the manner
-of the labels of 1982. No official size was found, so measure the cartridge before
-cutting; `python label/label.py 70 89 18.5` makes another.
-It is free for yourself or a friend; to sell, ask first.
+Everything to make one yourself, in the manner of 1982, is in [`printed/`](printed).
+Print at 100%; every sheet can be made again in another size.
 
-<img src="label/front.png" width="260" alt="The label: black, with the name of the game in a white frame">
+| | |
+|---|---|
+| Label | [`sheet.pdf`](printed/sheet.pdf), A4: a front of 70 by 89 mm, whose top strip folds over the end, and a card for the back |
+| Booklet | [`booklet.pdf`](printed/booklet.pdf), one A4 sheet on both sides, flipped on the long edge: cut across the middle, fold, put the page with the controls inside, staple. To read it: [`booklet-pages.pdf`](printed/booklet-pages.pdf) |
+| Box | [`box.pdf`](printed/box.pdf), A3, on card of about 300 g: 140 by 190 by 22 mm |
+
+No official size was found, so measure the cartridge before cutting;
+`python printed/label.py 70 89 18.5` and `python printed/box.py 140 190 22` make
+others. None of it has been printed yet. It is free for yourself or a friend; to sell, ask first.
+
+<img src="printed/mock.png" width="720" alt="The box, the booklet and the cartridge, drawn">
 
 ## Building
 

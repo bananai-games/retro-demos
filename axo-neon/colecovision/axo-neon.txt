@@ -29,12 +29,12 @@ CREDITS
 
 LICENCE
   You may copy and share this ROM freely, unchanged and at no charge, with this
-  file beside it. You may put it on a cartridge, with our label, for yourself
-  or a friend; to sell it, ask us first. The source code is under the MIT
+  file beside it. You may put it on a cartridge, with our label, box
+  and booklet, for yourself or a friend; to sell it, ask us first. The source code is under the MIT
   licence, the pictures (not the characters) and the music under CC BY 4.0.
   The characters and the names Axo Neon and Bananai are reserved. It comes with
   no warranty. ColecoVision and Super Game Module are names of their owners,
   who have no part in this.
 
-  Source code and the label: https://github.com/bananai-games/retro-demos
+  Source code, label, box and booklet: https://github.com/bananai-games/retro-demos
   Axo Neon for your browser, free: https://bananai.games
