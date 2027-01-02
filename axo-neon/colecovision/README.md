@@ -1,5 +1,11 @@
 # Axo Neon for the ColecoVision
 
+## ⬇️ [Download everything in one zip](https://github.com/bananai-games/retro-demos/raw/main/axo-neon/colecovision/axo-neon-colecovision.zip)
+
+**The game, its instructions, and the label, booklet and box to print.** Free.
+
+<img src="printed/mock.png" width="720" alt="Drawn: the box, the booklet and two cartridges, the American shell and the European one">
+
 A game for the ColecoVision (1982) with Opcode's **Super Game Module** (2012):
 24 KB more of memory and three more voices. Without the module it says so and
 stops. A MegaCart of 128 KB, ready to play:
@@ -41,8 +47,6 @@ No official size was found, so measure the cartridge before cutting;
 `python printed/label.py 70 89 18.5` and `python printed/box.py 140 190 22` make
 others. None of it has been printed yet. It is free for yourself or a friend; to sell, ask first.
 
-<img src="printed/mock.png" width="720" alt="Drawn: the box, the booklet and two cartridges, the American shell and the European one">
-
 ## Building
 
     sh build.sh                        # build/axo-neon.col
@@ -54,6 +58,8 @@ others. None of it has been printed yet. It is free for yourself or a friend; to
 It needs SDCC 4.6.0 in `C:\Program Files\SDCC` and Python with numpy and Pillow.
 `build/bios.rom` is ours, a few instructions that start it, so that an emulator
 needs no Coleco file.
+
+After a change, `python ../bundle.py colecovision` makes the zip again.
 
 ## Looking at it
 

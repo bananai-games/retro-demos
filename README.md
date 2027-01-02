@@ -17,7 +17,7 @@ Small demos for old consoles, one folder each, made with Claude.
 - `gamecube/` - 2001, a disc of which it fills 78 MB: six scenes, 2:33: https://youtu.be/7ma0WEHUqDY
 - `xbox/` - 2001, a disc of which it fills 103 MB: six scenes, 2:33: https://youtu.be/Htbk-iUyyIo
 
-`axo-neon/` is not a demo but a game to play: Axo Neon for these same consoles, one at a time. The ColecoVision is the first, with a hundred caves: [the cartridge](axo-neon/colecovision/axo-neon.col).
+`axo-neon/` is not a demo but a game to play: Axo Neon for these same consoles, one at a time. The ColecoVision is the first, with a hundred caves: [its page](axo-neon/colecovision), [everything in one zip](https://github.com/bananai-games/retro-demos/raw/main/axo-neon/colecovision/axo-neon-colecovision.zip).
 
 `shared/` holds what the later ones have in common: the emulator run from Python, the film.
 
