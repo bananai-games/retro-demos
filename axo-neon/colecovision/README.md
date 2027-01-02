@@ -33,7 +33,7 @@ Print at 100%; every sheet can be made again in another size.
 
 | | |
 |---|---|
-| Label | [`sheet.pdf`](printed/sheet.pdf), A4: a front of 70 by 89 mm, whose top strip folds over the end, and a card for the back |
+| Label | [`sheet.pdf`](printed/sheet.pdf), A4: a front of 70 by 89 mm, whose top strip folds over the end, in the American manner or the European one, and a card for the back |
 | Booklet | [`booklet.pdf`](printed/booklet.pdf), one A4 sheet on both sides, flipped on the long edge: cut across the middle, fold, put the page with the controls inside, staple. To read it: [`booklet-pages.pdf`](printed/booklet-pages.pdf) |
 | Box | [`box.pdf`](printed/box.pdf), A3, on card of about 300 g: 140 by 190 by 22 mm |
 
@@ -41,7 +41,7 @@ No official size was found, so measure the cartridge before cutting;
 `python printed/label.py 70 89 18.5` and `python printed/box.py 140 190 22` make
 others. None of it has been printed yet. It is free for yourself or a friend; to sell, ask first.
 
-<img src="printed/mock.png" width="720" alt="The box, the booklet and the cartridge, drawn">
+<img src="printed/mock.png" width="720" alt="Drawn: the box, the booklet and two cartridges, the American shell and the European one">
 
 ## Building
 

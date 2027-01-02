@@ -31,6 +31,14 @@ def front():
     y = top+54*k
     for t in ('AXO NEON and its characters \u00a9 2027 Bananai. A free game: copy it', 'unchanged and at no charge. Not made, licensed or approved by the', 'owners of the ColecoVision and Super Game Module names.', 'Program, pictures and music made with Claude. bananai.games'): words(o, t, BLEED+6.5, y, 1.75, 600, WHITE, 'lm', most=W-13); y += 2.5*k
     return o
+def europe():
+    """The same label in the manner of those sold in Europe: a black panel, and a white one below."""
+    w, h = W+2*BLEED, H+2*BLEED; o = Image.new('RGBA', (px(w), px(h)), (0, 0, 0, 255)); d = ImageDraw.Draw(o); top = BLEED+STRIP; c = w/2; k = (H-STRIP)/70.5; a, b = BLEED+2.5, w-BLEED-2.5
+    brand(o, BLEED+4.5, BLEED+STRIP/2, 7.2); logo(o, w-BLEED-5.3, BLEED+STRIP/2, 7.4, W*.42, 'rm')
+    d.rounded_rectangle((px(a), px(top+1.5), px(b), px(top+38*k)), px(3), outline=WHITE, width=px(.7)); d.rounded_rectangle((px(a), px(top+40*k), px(b), px(h-BLEED-2.5)), px(3), fill=(244, 240, 226, 255))
+    brand(o, c, top+10.5*k, 10.5, True); logo(o, c, top+27*k, 14.5, W-13); ink = (16, 16, 20, 255)
+    for t, y, mm, z in (('HIGH RESOLUTION', 44.8, 3.5, 600), ('CARTRIDGE FOR THE', 49, 3.5, 600), ('ColecoVision', 54.3, 5.2, 800), ('CONSOLE', 59.2, 3.5, 600), ('Super Game Module required. 100 caves, one player.', 63, 1.9, 700), ('\u00a9 2027 Bananai. A free, unofficial game: not approved by the owners of those names.', 65.7, 1.45, 600)): words(o, t, c, top+y*k, mm, z, ink, most=W-10)
+    return o
 BACK = [('b', 'How to play'), ('', 'Stick: walk.  Left button (or up): jump.'), ('', 'Right button: blow a bubble.  * or #: pause.'), ('', 'Trap the enemies, burst the bubbles, take the fruit.'), ('', 'Hold jump to ride on bubbles.'), ('', 'Only lightning bubbles hurt the giant.'), ('', 'A password every fifth cave.'),
     ('b', 'Free game, 2027. Made with Claude.'), ('', 'Copy the ROM freely, unchanged and at no charge.'), ('', 'Code: MIT. Characters and names: (c) Bananai.'), ('', 'github.com/bananai-games/retro-demos'), ('', 'Needs the Super Game Module. An unofficial game, not'), ('', 'made or approved by the owners of the ColecoVision name.')]
 def back():
@@ -46,10 +54,10 @@ def sheet(parts):
         for a in (x+BLEED, x+w-BLEED): d.line((px(a), px(y-5), px(a), px(y-1)), fill=black, width=3); d.line((px(a), px(y+h+1), px(a), px(y+h+5)), fill=black, width=3)
         for b in (y+BLEED, y+h-BLEED): d.line((px(x-5), px(b), px(x-1), px(b)), fill=black, width=3); d.line((px(x+w+1), px(b), px(x+w+5), px(b)), fill=black, width=3)
         d.text((px(x+w/2), px(y-7.5)), t, font=font(3, 600), fill=black, anchor='mm')
-    f = 38+BLEED+STRIP; d.line((px(15), px(f), px(19), px(f)), fill=black, width=3); d.line((px(21+W+2*BLEED), px(f), px(25+W+2*BLEED), px(f)), fill=black, width=3)          # where it folds
-    d.text((px(105), px(14)), 'Axo Neon for ColecoVision: the label', font=font(6, 800), fill=black, anchor='mm')
-    for k, t in enumerate(('Print at 100% ("actual size"), on glossy sticker paper. This bar must measure 50 mm:', f'No official size was found. Measure your cartridge before cutting; for another size: python label.py {W:g} {H:g} {STRIP:g}', 'You may print this label for the free game, for yourself or a friend. Not for sale without asking: bananai.games')): d.text((px(105), px(226+k*12 if k else 222)), t, font=font(3.4, 500), fill=black, anchor='mm')
-    d.rectangle((px(80), px(227), px(130), px(229)), fill=black); o.save('sheet.pdf', resolution=DPI, quality=93)
+    for f in (30+BLEED+STRIP, 136+BLEED+STRIP): d.line((px(15), px(f), px(19), px(f)), fill=black, width=3); d.line((px(21+W+2*BLEED), px(f), px(25+W+2*BLEED), px(f)), fill=black, width=3)          # where it folds
+    d.text((px(105), px(11)), 'Axo Neon for ColecoVision: the label', font=font(6, 800), fill=black, anchor='mm')
+    for k, t in enumerate(('Print at 100% ("actual size"), on glossy sticker paper. This bar must measure 50 mm:', f'No official size was found. Measure your cartridge before cutting; for another size: python label.py {W:g} {H:g} {STRIP:g}', 'You may print this label for the free game, for yourself or a friend. Not for sale without asking: bananai.games')): d.text((px(105), px(250+k*9 if k else 244)), t, font=font(3.4, 500), fill=black, anchor='mm')
+    d.rectangle((px(80), px(248), px(130), px(250)), fill=black); o.save('sheet.pdf', resolution=DPI, quality=93)
     o.resize((1050, 1485), Image.LANCZOS).save('../build/sheet-label.png')
 if __name__ == '__main__':
-    a = front(); cover().convert('RGB').save('cover.png', dpi=(DPI, DPI)); a.convert('RGB').save('front.png', dpi=(DPI, DPI)); sheet([(a, 20, 38, f'Front, {W:g} x {H:g} mm; fold {STRIP:g} mm from the top'), (back(), 115, 38, f'Back, {W:g} x 56 mm')])
+    a = front(); cover().convert('RGB').save('cover.png', dpi=(DPI, DPI)); a.convert('RGB').save('front.png', dpi=(DPI, DPI)); e = europe(); e.convert('RGB').save('front-europe.png', dpi=(DPI, DPI)); sheet([(a, 20, 30, f'Front, {W:g} x {H:g} mm; fold {STRIP:g} mm from the top'), (e, 20, 136, 'Or this front, in the European manner'), (back(), 115, 30, f'Back, {W:g} x 56 mm')])

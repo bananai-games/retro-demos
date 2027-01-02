@@ -56,14 +56,33 @@ def warp(o, a, quad):
     for (x, y), (u, v) in zip(quad, ((0, 0), (w, 0), (w, h), (0, h))): M += [[x, y, 1, 0, 0, 0, -u*x, -u*y], [0, 0, 0, x, y, 1, -v*x, -v*y]]
     c = np.linalg.solve(np.array(M, float), np.array((0, 0, w, 0, w, h, 0, h), float)); o.alpha_composite(a.transform(o.size, Image.PERSPECTIVE, tuple(c), Image.BICUBIC))
 def shade(a, k): b = Image.new('RGBA', a.size, (0, 0, 0, int(255*k))); a = a.copy(); a.alpha_composite(b); return a
-def cartridge(s):
-    """A plain black cartridge, drawn, with the label on it. Two pictures for every one of `s`."""
-    a = Image.new('RGBA', (80*s, 118*s)); d = ImageDraw.Draw(a); d.rounded_rectangle((0, 0, 80*s-1, 118*s-1), 4*s, fill=(34, 34, 39, 255), outline=(74, 74, 84, 255), width=s//2); [d.rectangle((6*s, (100+k*3)*s, 74*s, (101+k*3)*s), fill=(15, 15, 18, 255)) for k in range(5)]
-    l = label.front().convert('RGBA'); b = px(BLEED); l = l.crop((b, b, l.width-b, l.height-b)); l = l.resize((70*s, round(70*s*l.height/l.width)), Image.LANCZOS); a.alpha_composite(l, (5*s, 6*s)); ImageDraw.Draw(a).rectangle((5*s, 6*s, 75*s, 6*s+l.height), outline=(70, 70, 80, 255), width=2); return a
+def cartridge(face, notched, s=14):
+    """The shell as it is: shoulders beside the upper part, a sunken label nearly as wide as the body,
+    and below it a plain grained band. The European shell has a notch in its shoulders. 84 x 106 mm."""
+    w, h = 84*s, 106*s; z = lambda *b: tuple(round(v*s) for v in b); R = np.random.default_rng(3)
+    shape = Image.new('L', (w, h)); d = ImageDraw.Draw(shape); d.rounded_rectangle(z(4, 2, 80, 104), 1.6*s, fill=255)
+    for b in ((2.2, 2, 81.8, 5), (2.2, 15, 81.8, 24)) if notched else ((2.4, 2, 81.6, 24),): d.rounded_rectangle(z(*b), .9*s, fill=255)
+    grain = np.array(Image.fromarray(R.integers(0, 255, (h, w), 'uint8')).filter(ImageFilter.GaussianBlur(s*.14))).astype(float); grain = (grain-grain.mean())/grain.std()
+    m = np.array(shape.filter(ImageFilter.GaussianBlur(s*.35))).astype(float)/255; gy, gx = np.gradient(m); light = -(gx+gy)*s*-26          # lit from the upper left
+    y = np.linspace(1, 0, h)[:, None]; v = 33+y*12+grain*2.6+light; a = np.zeros((h, w, 4), 'uint8')
+    for k, t in enumerate((.95, .97, 1.14)): a[:, :, k] = np.clip(v*t, 4, 150)
+    a[:, :, 3] = np.array(shape); a = Image.fromarray(a); d = ImageDraw.Draw(a); line = lambda c, t, *p: d.line([(x*s, y_*s) for x, y_ in p], fill=c, width=round(t*s))
+    line((88, 90, 104, 255), .25, (6.2, 2.6), (6.2, 74.6)); line((12, 12, 16, 255), .5, (6.6, 2.6), (6.6, 74.6)); line((12, 12, 16, 255), .5, (77.4, 2.6), (77.4, 74.6)); line((92, 94, 108, 255), .25, (77.8, 2.6), (77.8, 74.6))
+    l = face().convert('RGBA'); b = px(BLEED); l = l.crop((b, px(BLEED+label.STRIP), l.width-b, l.height-b)).resize((70*s, 71*s), Image.LANCZOS); n = np.array(l).astype(float); g = np.linspace(20, 0, 70*s)[None, :]+np.linspace(12, 0, 71*s)[:, None]; n[:, :, :3] = np.clip(n[:, :, :3]+g[:, :, None]*.8, 0, 255); l = Image.fromarray(n.astype('uint8')); a.alpha_composite(l, (7*s, 3*s))
+    line((8, 8, 11, 255), .5, (6.4, 74.3), (77.6, 74.3)); line((96, 98, 112, 255), .3, (6.2, 74.8), (77.8, 74.8)); return a
+def lay(o, a, quad, thick):
+    """Puts a cartridge down: its side first, then its face."""
+    e = Image.new('RGBA', a.size, (17, 17, 22, 255)); e.putalpha(a.split()[3])
+    for k in range(thick, 0, -2): warp(o, e, [(x+k*.55, y+k) for x, y in quad])
+    warp(o, a, quad)
 def mock():
     Z = 2; o = sea(1920*Z, 1280*Z, [(255, 214, 120), (250, 150, 150), (196, 96, 196)]); sh = Image.new('L', o.size); d = ImageDraw.Draw(sh); v = lambda *p: [(x*Z, y*Z) for x, y in p]
-    b = booklet.p1().resize((105*12, 148*12), Image.LANCZOS); c = cartridge(12); box = v((230, 130), (930, 90), (930, 1150), (230, 1090)); side = v((110, 165), (230, 130), (230, 1090), (110, 1040)); bk = v((1010, 250), (1480, 205), (1520, 870), (1050, 915)); ct = v((1400, 560), (1795, 595), (1745, 1185), (1350, 1150))
-    for p in (box, side, bk, ct): d.polygon([(x+18*Z, y+26*Z) for x, y in p], fill=150)
-    o.paste((60, 20, 70, 255), (0, 0), sh.filter(ImageFilter.GaussianBlur(22*Z))); warp(o, shade(spine(), .22), side); warp(o, front(), box); warp(o, b, bk); warp(o, c, ct); return o.resize((1920, 1280), Image.LANCZOS).convert('RGB')
+    b = booklet.p1().resize((105*12, 148*12), Image.LANCZOS); box = v((200, 130), (880, 90), (880, 1150), (200, 1090)); side = v((85, 165), (200, 130), (200, 1090), (85, 1040)); bk = v((1135, 75), (1640, 50), (1665, 760), (1160, 785))
+    us = v((965, 735), (1379, 700), (1423, 1222), (1009, 1257)); eu = v((1462, 700), (1876, 735), (1832, 1257), (1418, 1222)); us = [(x-10*Z, y-22*Z) for x, y in us]; eu = [(x+2*Z, y-22*Z) for x, y in eu]
+    for p in (box, side, bk): d.polygon([(x+18*Z, y+26*Z) for x, y in p], fill=150)
+    o.paste((60, 20, 70, 255), (0, 0), sh.filter(ImageFilter.GaussianBlur(22*Z))); warp(o, shade(spine(), .22), side); warp(o, front(), box); warp(o, b, bk)
+    for q, a in ((us, cartridge(label.front, False)), (eu, cartridge(label.europe, True))):
+        sh = Image.new('L', o.size); ImageDraw.Draw(sh).polygon([(x+16*Z, y+24*Z) for x, y in q], fill=170); o.paste((50, 16, 60, 255), (0, 0), sh.filter(ImageFilter.GaussianBlur(14*Z))); lay(o, a, q, 13*Z)
+    return o.resize((1920, 1280), Image.LANCZOS).convert('RGB')
 if __name__ == '__main__':
     n = net().convert('RGB'); n.save('box.pdf', resolution=300, quality=92); n.resize((2100, 1485), Image.LANCZOS).save('../build/box.png'); front().convert('RGB').save('box-front.png'); mock().save('mock.png')
