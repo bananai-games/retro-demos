@@ -1,12 +1,21 @@
 # Axo Neon for the NES
 
-1985, the second console. For one player or two at once, on an MMC3 cartridge.
-A hundred caves, a giant in four of them, a short game of five, and a word of
-four letters at every fifth cave: the same words as on the ColecoVision.
+## ⬇️ [Download everything in one zip](https://github.com/bananai-games/retro-demos/raw/main/axo-neon/nes/axo-neon-nes.zip)
 
-Left and right, A to jump, B to blow a bubble, START to pause. On the title
-SELECT or the arrows choose one or two players; the first begins at the left,
-the second at the right. Lives are each one's own, the score is common.
+**The game, its instructions, and the label, booklet and box to print.** Free.
+
+<img src="printed/mock.png" width="720" alt="Drawn: the box, the booklet and the cartridge">
+
+1985, the second console. For one player or **two at once**, on an MMC3
+cartridge: [`axo-neon.nes`](axo-neon.nes), with [`axo-neon.txt`](axo-neon.txt): controls and
+licence. A hundred caves, a giant in four of them, a short game of five, and a
+password at every fifth cave: the same words as on the ColecoVision.
+
+**Controls:** left and right, A to jump, B to blow a bubble, START to pause. On
+the title SELECT or the arrows choose one or two players; the first begins at
+the left, the second at the right. Lives are each one's own, the score is common.
+
+## How it works
 
 The giant is 80 by 72 dots, made of tiles and not of figures: less than a tile
 further it is another bank of pictures, and at a tile further its 132 tiles are
@@ -28,4 +37,19 @@ between the modules.
 - `film.py` - a film of a cartridge, with the sound made from what was written
   to the sound chip.
 
-Seen in an emulator only, not yet on a console.
+## On a real cartridge
+
+[`printed/`](printed) has what goes on and around one, in the manner of the black
+boxes of 1985. Names, pictures and seal are our own: this is an unofficial game,
+not made, licensed or approved by Nintendo. Print at 100%.
+
+| | |
+|---|---|
+| Label | [`sheet.pdf`](printed/sheet.pdf), A4: 55.4 by 97.3 mm, of which 7.2 fold over the top, and a card for the back |
+| Booklet | [`booklet.pdf`](printed/booklet.pdf), two A4 sheets on both sides, flipped on the short edge: cut across the middle, put the four strips one in the other, fold, staple. To read it: [`booklet-pages.pdf`](printed/booklet-pages.pdf) |
+| Box | [`box.pdf`](printed/box.pdf), A3, on card of about 300 g: 126 by 177 by 23 mm |
+
+The measures are collectors' ones, not official. `python label.py`, `box.py` and
+`booklet.py` make them again; `python ../bundle.py nes` makes the zip.
+
+Seen in the emulator Mesen only, not yet on a console.

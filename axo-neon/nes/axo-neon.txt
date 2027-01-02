@@ -1,0 +1,46 @@
+AXO NEON for the Nintendo Entertainment System
+by bananai.games - https://bananai.games
+
+A new game for a console of 1985, for one player or two at once: trap the
+enemies in bubbles, burst them, take the fruit, and beat the giant anglerfish.
+100 caves, and a short game of five.
+
+WHAT IT NEEDS
+  An NES, or an emulator. The file, axo-neon.nes, is an MMC3 cartridge (mapper
+  4) with 64 KB of program, 256 KB of pictures and 8 KB of memory, no battery.
+  Tried in the emulator Mesen only, never on a real console: if you do, tell us
+  how it goes. It is made for consoles of 60 pictures a second; on a European
+  one it should be a sixth slower.
+
+CONTROLS
+  Left, right        walk
+  A                  jump, also up through the ledges
+  B                  blow a bubble
+  START              pause
+  SELECT, on title   one player or two
+  After GAME OVER: A goes on from the same cave, B ends.
+
+HOW TO PLAY
+  A bubble that touches an enemy holds it. Burst the bubble from below, from
+  above or with your back, and the enemy turns into fruit: many at once are
+  worth more. Hold A to ride on bubbles. Do not wait too long: a caught enemy
+  gets out again, angry. Bubbles with lightning shoot both ways, and are the
+  only thing that hurts the giant. It waits in caves 25, 50, 75 and 100.
+  With two players the lives are each one's own and the score is common.
+  Every fifth cave gives a password; you see it again when you pause.
+
+CREDITS
+  Game and characters: Bananai. Code, pictures and music made with Claude.
+
+LICENCE
+  You may copy and share this ROM freely, unchanged and at no charge, with this
+  file beside it. You may put it on a cartridge, with our label, box and
+  booklet, for yourself or a friend; to sell it, ask us first. The source code
+  is under the MIT licence, the pictures (not the characters) and the music
+  under CC BY 4.0. The characters and the names Axo Neon and Bananai are
+  reserved. It comes with no warranty. This is an unofficial game: Nintendo
+  did not make, license or approve it. Nintendo Entertainment System and NES
+  are names of their owner.
+
+  Source code, label, box and booklet: https://github.com/bananai-games/retro-demos
+  Axo Neon for your browser, free: https://bananai.games

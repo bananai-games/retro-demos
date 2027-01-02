@@ -12,7 +12,7 @@ own.
 - `caves/` - the caves as text: `hundred.txt`, made by `convert.py` out of the
   whole game's, and `caves.txt`, the short game. `caves.py` turns them into C.
 - `colecovision/` - 1982, with the Super Game Module. The first one.
-- `nes/` - 1985, for one or two at once. Being made.
+- `nes/` - 1985, for one or two at once.
 
 ## How it is played
 
