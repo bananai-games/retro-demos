@@ -19,13 +19,6 @@ def ribbon(o, x, y, w, h, text):
     d = ImageDraw.Draw(o); q = lambda *p: [(px(a), px(b)) for a, b in p]; ink = px(.35)
     for s, e in ((1, x), (-1, x+w)): p = q((e-s*4, y+2.5), (e+s*5, y+2.5), (e+s*5, y+h+2.5), (e-s*4, y+h+2.5), (e-s*1.4, y+h/2+2.5)); d.polygon(p, fill=(222, 206, 166, 255)); d.line(p+p[:1], fill=BLACK, width=ink); p = q((e, y+h), (e+s*5, y+h), (e+s*5, y+h+2.5)); d.polygon(p, fill=(120, 100, 66, 255)); d.line(p+p[:1], fill=BLACK, width=ink)
     rect(o, x, y, w, h, fill=CREAM, outline=BLACK, width=ink); words(o, text, x+w/2, y+h/2, 4.6, 800, BLACK, most=w-8)
-def console(mm):
-    """The console as everybody remembers it, drawn: two controllers asleep in it, the slot, the module in front. 120 x 74."""
-    z = mm*DPI/25.4/120*2; o = Image.new('RGBA', (round(120*z), round(74*z))); d = ImageDraw.Draw(o); b = lambda x, y, w, h, r=0, **k: d.rounded_rectangle([round(v*z) for v in (x, y, x+w, y+h)], round(r*z), **k); e = lambda x, y, r, **k: d.ellipse([round(v*z) for v in (x-r, y-r, x+r, y+r)], **k); t = round(.5*z); dark, mid, light = (26, 26, 31, 255), (52, 52, 60, 255), (198, 200, 206, 255)
-    b(1, 1, 118, 50, 3, fill=dark, outline=(0, 0, 0, 255), width=t); b(4, 4, 112, 44, 2, outline=light, width=t); b(7, 8, 50, 17, 1.5, fill=mid); b(12, 13, 40, 6, 1, fill=(6, 6, 8, 255)); [b(7, 29+k*3.2, 50, 1.3, fill=mid) for k in range(5)]; b(8, 46, 9, 1.6, .6, fill=RED)
-    for x in (63, 89):
-        b(x, 6.5, 22, 39, 2, fill=mid, outline=light, width=t); e(x+11, 15, 6.2, fill=(8, 8, 10, 255)); e(x+11, 15, 4.2, fill=(104, 104, 114, 255)); [b(x+3.6+k % 3*5.3, 24+k//3*5, 4.2, 3.6, .6, fill=light) for k in range(12)]
-    b(20, 52, 80, 20, 2.5, fill=dark, outline=(0, 0, 0, 255), width=t); b(23, 55, 74, 14, 1.5, outline=light, width=t); b(38, 58.5, 44, 7, 1, fill=(6, 6, 8, 255)); return o.resize((o.width//2, o.height//2), Image.LANCZOS)
 def front():
     o = silver(W, H); words(o, 'A BANANAI GAMES VIDEO GAME CARTRIDGE', W/2, 8, 4.4, 800, BLACK, most=W-18)
     for k, t in enumerate(TONGUES): words(o, t, W/2, 13.6+k*3.5, 2.9, 600, BLACK)
@@ -47,7 +40,8 @@ def back():
     z = para('The giant anglerfish has filled the caves with urchins, crabs, jellyfish and pufferfish. Blow a bubble, catch them, and burst the lot at once: the more go together, the better the fruit that rains down.', 11, y+13.5, W-22, 3.3, fill=BLACK)+2
     for t in ('100 caves with passwords, and a short game of five', 'Four battles with the giant', 'Lightning bubbles, and bubbles to ride', 'For one player'): ImageDraw.Draw(o).ellipse((px(11.5), px(z-2), px(13), px(z-.5)), fill=RED); words(o, t, 15.5, z, 3.3, 700, BLACK, 'ls'); z += 5
     for n, x, mm in (('urchin-calm0', .15, 12), ('crab-calm0', .33, 13.5), ('jelly-calm0', .5, 11), ('puffer-calm0', .67, 12), ('fruit-grapes', .85, 9)): a = fig(n, mm*.82); o.alpha_composite(a, (px(W*x)-a.width//2, px(y+59)-a.height))
-    y += 64; a = console(50); o.alpha_composite(a, (px(9), px(y))); words(o, 'You need', 64, y+2.5, 4, 800, RED, 'lm'); words(o, 'A ColecoVision console', 64, y+8.5, 3.5, 700, BLACK, 'lm'); words(o, 'and Opcode\'s Super Game Module', 64, y+13.3, 3.5, 700, BLACK, 'lm', most=W-72); oneline(o, 64, y+25, 7.5, BLACK, 'ls')
+    y += 65; rect(o, 7, y, W-14, 27, r=3, fill=BLACK, outline=WHITE, width=px(.8)); brand(o, 13, y+13.5, 13.5)
+    for t, dy, mm, k, c in (('You need', 6.3, 3.7, 800, SUN), ('a ColecoVision console', 13.2, 3.9, 700, WHITE), ("and Opcode's Super Game Module", 19.3, 3.9, 700, WHITE)): words(o, t, 69, y+dy, mm, k, c, 'lm', most=W-69-11)
     rect(o, 7, H-21, W-14, 16, r=2, fill=CREAM, outline=WHITE, width=px(.8)); para('An unofficial game: not made, licensed or approved by the owners of the ColecoVision and Super Game Module names. Game and characters (c) 2027 Bananai. Copy it freely, unchanged and at no charge; to sell it, ask first. Pictures taken on an emulator. Program, pictures and music made with Claude.', 10.5, H-15.8, W-21, 2.45, fill=BLACK); return o
 def spine():
     o = silver(H, T, True); brand(o, 7, T/2, 10, fill=BLACK); rect(o, H/2-1-H*.22, 2.5, H*.44, T-5, r=2.5, fill=BLACK); logo(o, H/2-1, T/2, 12, H*.39); rect(o, H-49, 3.5, 44, T-7, r=2, fill=CREAM); words(o, 'ColecoVision', H-27, T/2-2, 5.8, 900, RED, most=39); words(o, 'Super Game Module required', H-27, T/2+4, 2.7, 700, BLACK, most=40); return o.transpose(Image.ROTATE_270)
