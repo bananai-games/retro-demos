@@ -29,11 +29,12 @@ Code, pictures and music were made with Claude. No line of Coleco's is included.
 ## On a real cartridge
 
 [`label/sheet.pdf`](label/sheet.pdf) is an A4 page to print at 100%: a front of 70
-by 86 mm, a strip for the end, a card for the back. No official size was found, so
-measure the cartridge before cutting; `python label/label.py 70 86` makes another.
+by 89 mm, whose top strip folds over the end, and a card for the back, in the manner
+of the labels of 1982. No official size was found, so measure the cartridge before
+cutting; `python label/label.py 70 89 18.5` makes another.
 It is free for yourself or a friend; to sell, ask first.
 
-<img src="label/front.png" width="260" alt="The label: the axolotl and the giant anglerfish">
+<img src="label/front.png" width="260" alt="The label: black, with the name of the game in a white frame">
 
 ## Building
 
