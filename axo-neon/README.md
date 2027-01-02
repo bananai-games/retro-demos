@@ -2,7 +2,8 @@
 
 One small game of Axo Neon for every console of this repository, the oldest
 first. The whole game's own hundred caves, made to fit, with the giant
-anglerfish in 25, 50, 75 and 100; a short game of five; one player; the tunes
+anglerfish in 25, 50, 75 and 100; a short game of five; one player, or two at
+once where the console allows it; the tunes
 and the pictures are each console's own.
 
 - `core/` - the rules, in C, with no picture and no sound: whole numbers of 16
@@ -11,6 +12,7 @@ and the pictures are each console's own.
 - `caves/` - the caves as text: `hundred.txt`, made by `convert.py` out of the
   whole game's, and `caves.txt`, the short game. `caves.py` turns them into C.
 - `colecovision/` - 1982, with the Super Game Module. The first one.
+- `nes/` - 1985, for one or two. Being made.
 
 ## How it is played
 

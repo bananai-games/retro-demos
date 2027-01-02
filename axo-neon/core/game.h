@@ -14,6 +14,10 @@ typedef unsigned char u8; typedef signed char s8; typedef unsigned int u16; type
 typedef uint8_t u8; typedef int8_t s8; typedef uint16_t u16; typedef int16_t s16; typedef uint32_t u32;
 #endif
 
+#ifndef PLAYERS
+#define PLAYERS 1               /* a console for two together says -DPLAYERS=2: one score, each their own lives */
+#endif
+
 #define WIDE 32
 #define HIGH 24                 /* row 0 is for the score, row 1 the roof, row 23 the floor */
 #define PX(n) ((s16)(n) * 64)
@@ -100,6 +104,15 @@ extern u16 events, clock_, phase_left;
 extern u16 seed;
 
 void game_start(u8 cave, u8 fresh);     /* fresh: with no points and all lives */
+#if PLAYERS > 1
+extern Player both[PLAYERS];
+extern u8 left[PLAYERS];        /* lives; 0 is not playing */
+extern u8 team;                 /* who begins, a bit each: before game_start */
+#define TEAM_LIVES (left[0] + left[1])
+void game_tick(u8 input, u8 second);
+#else
+#define TEAM_LIVES lives
 void game_tick(u8 input);
+#endif
 u8 rnd(void);
 #endif

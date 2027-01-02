@@ -25,6 +25,13 @@ u8 rnd(void)
 
 #define AWAY_(a, b) ((u8)((a) > (b) ? (a) - (b) : (b) - (a)))
 
+#if PLAYERS > 1
+/* Two at once. `player` and `lives` are then those of whoever's turn it is, or
+   the one an enemy is after; what lasts is in `both` and `left`. */
+Player both[PLAYERS]; u8 left[PLAYERS], team; static u8 who;
+#define PLAYING(n) (left[n] && !both[n].hurt)
+#endif
+
 /* Nearer than `r` pixels: a circle with its corners cut. */
 static u8 ax, ay;
 static u8 near(u8 bx, u8 by, u8 r)
@@ -40,7 +47,14 @@ static u8 near(u8 bx, u8 by, u8 r)
 static void points(u16 tens)
 {
 	score += tens; if (score > 99999) score = 99999;
-	if (score >= life_at && (!grown || cave_now < SHORT)) { grown = 1; life_at += 5000; if (lives < 9) { lives++; events |= E_LIFE; } }
+	if (score >= life_at && (!grown || cave_now < SHORT)) {
+		grown = 1; life_at += 5000;
+#if PLAYERS > 1
+		{ u8 n; for (n = 0; n < PLAYERS; n++) if (left[n] && left[n] < 9) { left[n]++; events |= E_LIFE; } }
+#else
+		if (lives < 9) { lives++; events |= E_LIFE; }
+#endif
+	}
 	if (score > best) best = score;
 }
 
@@ -125,7 +139,15 @@ static void step_fruits(void)
 		if (!f->on || ((i ^ turn) & 1)) continue;
 		if (f->age < 255) f->age++;
 		if (!f->grounded) { f_y = f->y; f_vy = f->vy; f->grounded = fall(f->x, 4 * GRAVITY, 2 * FALL); f->y = f_y; f->vy = f_vy; f->py = (u8)(f_y >> 6); }
+#if PLAYERS > 1
+		if (f->age <= 4) continue;
+		if (PLAYING(0)) { ax = both[0].px; ay = both[0].py; if (near(f->px, f->py, 13)) goto taken; }
+		if (!PLAYING(1)) continue;
+		ax = both[1].px; ay = both[1].py; if (!near(f->px, f->py, 13)) continue;
+taken:	{
+#else
 		if (f->age > 4 && !player.hurt && near(f->px, f->py, 13)) {
+#endif
 			fruit_n--; f->on = 0; points(worth[f->kind]); mark(f->px, f->py, f->kind); events |= E_FRUIT;
 		}
 	}
@@ -282,7 +304,20 @@ static void spark(void)
 
 static void place(void)
 {
-	player.px = here.start_x * 8 + 8; player.py = here.start_y * 8; player.x = PX(player.px); player.y = PX(player.py);
+	u8 x = here.start_x;
+#if PLAYERS > 1
+	if (team == 3) {        /* the first at the left and the second at the right, as near the wall as rock and enemies allow */
+		u8 i, c, n; const u8 *p = rows[here.start_y]; const Place *w;
+		x = who ? 26 : 4;
+		for (i = 0; i < 9; i++) {
+			c = who ? 26 - i : 4 + i;
+			if (p[c] || p[c + 1] || !p[c + WIDE] || !p[c + WIDE + 1] || (p - WIDE)[c] || (p - WIDE)[c + 1]) continue;
+			for (n = 0, w = here.foes; n < FOES; n++, w++) if (w->kind != 255 && AWAY_(w->x, c) < 6 && w->y + 5 > here.start_y) break;
+			if (n == FOES) { x = c; break; }
+		}
+	}
+#endif
+	player.px = x * 8 + 8; player.py = here.start_y * 8; player.x = PX(player.px); player.y = PX(player.py);
 	player.vx = player.vy = 0; player.right = player.px < 128; player.grounded = 1; player.hurt = 0; player.blowing = 0; player.wait = 0;
 }
 
@@ -294,7 +329,11 @@ static void step_player(u8 input)
 	if (p->hurt) {
 		if (--p->hurt) return;
 		lives--;
+#if PLAYERS > 1
+		if (!lives) { if (!left[who ^ 1]) { phase = OVER; phase_left = 0; } return; }
+#else
 		if (!lives) { phase = OVER; phase_left = 0; return; }
+#endif
 		place(); p->safe = SAFE;
 		return;
 	}
@@ -344,12 +383,30 @@ static void step_player(u8 input)
 	if (back) { p->x = side(p->x, p->y, back); p->px = (u8)(p->x >> 6); }
 }
 
+#if PLAYERS > 1
+#define HIT(n) both[n].hurt
+static void hurt(u8 n)
+#else
+#define HIT(n) player.hurt
 static void hurt(void)
+#endif
 {
 	u8 i; Foe *e = foes;
-	player.hurt = HURT; events |= E_HURT; clock_ = 0; hurried = 0;
+	HIT(n) = HURT; events |= E_HURT; clock_ = 0; hurried = 0;
 	for (i = 0; i < FOES; i++, e++) if (e->mood == ANGRY) e->mood = CALM;
 }
+
+#if PLAYERS > 1
+/* Whom the one at (x, y) is after: the nearer. */
+static void prey(u8 x, u8 y)
+{
+	FAST u8 n, d;
+	n = 0;
+	if (!PLAYING(0)) n = 1;
+	else if (PLAYING(1)) { d = (AWAY_(x, both[0].px) >> 1) + (AWAY_(y, both[0].py) >> 1); if ((u8)((AWAY_(x, both[1].px) >> 1) + (AWAY_(y, both[1].py) >> 1)) < d) n = 1; }
+	player.px = both[n].px; player.py = both[n].py; player.hurt = !PLAYING(n);
+}
+#endif
 
 /* ---- who lives there -------------------------------------------------------- */
 
@@ -455,11 +512,20 @@ static void step_foes(void)
 	for (i = 0; i < FOES; i++, e++) {
 		if (!e->mood) continue;
 		if ((i ^ turn) & 1) continue;
-		if (e->mood != TRAPPED) { F = *e; step_foe(); *e = F; }
+		if (e->mood != TRAPPED) {
+#if PLAYERS > 1
+			prey(e->px, e->py);
+#endif
+			F = *e; step_foe(); *e = F;
+		}
 		if (e->mood == CALM || e->mood == ANGRY) {
 			if (loose == 1 && e->mood == CALM && !boss.on && clock_ > 120) { e->mood = ANGRY; }
 			r = e->kind == SMALL ? 8 : 11;
+#if PLAYERS > 1
+			if (phase == PLAY) { u8 n; for (n = 0; n < PLAYERS; n++) if (PLAYING(n) && !both[n].safe) { ax = both[n].px; ay = both[n].py; if (near(e->px, e->py, r)) hurt(n); } }
+#else
 			if (phase == PLAY && !player.hurt && !player.safe) { ax = player.px; ay = player.py; if (near(e->px, e->py, r)) hurt(); }
+#endif
 		}
 	}
 }
@@ -504,6 +570,9 @@ static void step_boss(void)
 	if (b->x > PX(WALL_R - 8 - 30 + 8)) b->right = 0;
 	if (b->x < PX(WALL_L + 8 + 30 - 8)) b->right = 1;
 	/* It sways towards whoever it hunts. */
+#if PLAYERS > 1
+	prey(b->px, b->py);
+#endif
 	if (b->py + 4 < player.py) { if (b->vy < 30) b->vy += 1; } else if (b->vy > -30) b->vy -= 1;
 	b->y += b->vy;
 	if (b->y < PX(60)) { b->y = PX(60); b->vy = 0; }
@@ -515,8 +584,12 @@ static void step_boss(void)
 		if (n < 3) { b->mouth = 30; new_foe(SMALL, b->right ? b->px + 20 : b->px - 20, b->py + 6, b->right); events |= E_SPIT; }
 		b->wait = 170 - here.boss * 20;
 	}
+#if PLAYERS > 1
+	for (n = 0; n < PLAYERS; n++) { Player *p = both + n; if (PLAYING(n) && !p->safe && AWAY_(p->px, b->px) < BOSS_W && AWAY_(p->py, b->py) < BOSS_H && AWAY_(p->px, b->px) + AWAY_(p->py, b->py) < 44) hurt(n); }
+#else
 	if (!player.hurt && !player.safe && AWAY_(player.px, b->px) < BOSS_W && AWAY_(player.py, b->py) < BOSS_H
 		&& AWAY_(player.px, b->px) + AWAY_(player.py, b->py) < 44) hurt();
+#endif
 }
 
 static void step_bolts(void)
@@ -538,6 +611,9 @@ void game_start(u8 number, u8 fresh)
 {
 	u8 i, r, c, b; u8 *m = map; const Place *w;
 	hard = 2; if (!seed) seed = 0x5A31;
+#if PLAYERS > 1
+	if (fresh) for (i = 0; i < PLAYERS; i++) left[i] = (team >> i) & 1 ? 4 : 0;
+#endif
 	if (fresh) { score = 0; lives = 4; grown = 0; life_at = 5000; }
 	cave_now = number; cave_read(number, &here);
 	for (r = 0; r < HIGH; r++) for (c = 0; c < 4; c++) { b = here.rock[r][c]; for (i = 0; i < 8; i++) { *m++ = b >> 7; b <<= 1; } }
@@ -552,12 +628,20 @@ void game_start(u8 number, u8 fresh)
 	for (i = 0, w = here.foes; i < FOES; i++, w++) if (w->kind != 255) new_foe(w->kind, w->x * 8 + 8, w->y * 8, w->x < 16);
 	boss.on = here.boss; boss.doing = ROAM;
 	if (boss.on) { boss.px = 180; boss.py = 72; boss.x = PX(180); boss.y = PX(72); boss.vy = 0; boss.right = 0; boss.hits = 8; boss.hurt = 0; boss.mouth = 0; boss.wait = 150; }
+#if PLAYERS > 1
+	for (who = 0; who < PLAYERS; who++) { place(); player.safe = 60; if (!left[who]) player.px = player.py = 0; both[who] = player; }
+#else
 	place(); player.safe = 60;
+#endif
 	pace = number < SHORT ? 44 + ((number * 3) >> 3) : 46 + (number - SHORT) * 4;
 	phase = READY; phase_left = READY_TICKS;
 }
 
+#if PLAYERS > 1
+void game_tick(u8 input, u8 second)
+#else
 void game_tick(u8 input)
+#endif
 {
 	u8 i;
 	events = 0; turn++;
@@ -567,13 +651,20 @@ void game_tick(u8 input)
 	case CLEARED:
 		phase_left--;
 		if (!phase_left) {
-			if (cave_now == SHORT - 1 || cave_now == CAVES - 1) { phase = WON; points((u16)lives * 1000); } else game_start(cave_now + 1, 0);
+			if (cave_now == SHORT - 1 || cave_now == CAVES - 1) { phase = WON; points((u16)TEAM_LIVES * 1000); } else game_start(cave_now + 1, 0);
 			return;
 		}
 		if (phase_left > 60 && !rain) { if (!fruit_n) { for (i = 0; i < FOES; i++) if (foes[i].mood) break; if (i == FOES) phase_left = 60; } }
 	}
 	if (phase == PLAY) { clock_++; if (clock_ == 400 && !boss.on) drop(5, here.treat_x * 8 + 8, here.treat_y * 8); spark(); }
+#if PLAYERS > 1
+	for (who = 0; who < PLAYERS; who++) {
+		if (left[who]) { player = both[who]; lives = left[who]; step_player(input); both[who] = player; left[who] = lives; }
+		input = second;
+	}
+#else
 	step_player(input);
+#endif
 	if (phase == OVER) return;
 	ax = player.px; ay = player.py;
 	step_fruits();
@@ -582,7 +673,7 @@ void game_tick(u8 input)
 	step_bolts();
 	step_boss();
 	{ Mark *m = marks; for (i = MARKS; i; i--, m++) if (m->ticks) m->ticks--; }
-	if (rain && !(turn & 7)) { rain--; drop(rnd() & 3, 40 + (rnd() % 176), 30); }
+	if (rain && !(turn & 7)) { rain--; i = 40 + (rnd() % 176); drop(rnd() & 3, i, 30); }     /* in this order, whoever compiles */
 	if (phase == PLAY) {
 		if (!hurried && clock_ >= HURRY && !boss.on) { hurried = 1; events |= E_ANGRY; for (i = 0; i < FOES; i++) if (foes[i].mood == CALM) foes[i].mood = ANGRY; }
 		if (!loose && !boss.on) { phase = CLEARED; phase_left = CLEAR_TICKS; if (here.boss) phase_left = 560; points(100); events |= E_CLEAR; }
