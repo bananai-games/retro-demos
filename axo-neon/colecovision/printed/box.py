@@ -6,12 +6,12 @@ style.DPI = 300
 from style import *
 import label, booklet
 W, H, T = (float(a) for a in (sys.argv[1:4] or (140, 190, 22))); TUCK, GLUE, DUST = 14, 12, 18
-BLACK, RED, EDGE, GREY = (10, 10, 14, 255), (222, 40, 52, 255), (52, 92, 214, 255), (96, 96, 104, 255)
+BLACK, RED, SILVER, GREY = (10, 10, 14, 255), (222, 40, 52, 255), (184, 186, 191, 255), (70, 70, 78, 255)
 def rect(o, x, y, w, h, **k): d = ImageDraw.Draw(o); b = (px(x), px(y), px(x+w), px(y+h)); r = k.pop('r', 0); d.rounded_rectangle(b, px(r), **k) if r else d.rectangle(b, **k)
 def panel(w, h, c): return Image.new('RGBA', (px(w), px(h)), c)
 def front():
-    o = panel(W, H, EDGE); rect(o, 5, 5, W-10, H-10, r=3, fill=BLACK); logo(o, W/2, 24, 30, W-26)
-    rect(o, 5, 42, W-10, 9, fill=RED); words(o, 'ONE HUNDRED CAVES. ONE SMALL AXOLOTL.', W/2, 46.4, 5, 800, WHITE, most=W-20)
+    o = panel(W, H, SILVER); rect(o, 7, 7, W-14, 44, r=3, fill=BLACK); logo(o, W/2, 24, 30, W-28)
+    rect(o, 7, 41, W-14, 7, fill=RED); words(o, 'ONE HUNDRED CAVES. ONE SMALL AXOLOTL.', W/2, 44.4, 4.6, 800, WHITE, most=W-20)
     x, y, w, h = 10, 56, W-20, H-94; s = sea(px(w), px(h), DEEP[:4]); r = Image.new('L', s.size); d = ImageDraw.Draw(r)
     for a, k in ((10, 9), (38, 6), (66, 12), (98, 7)): d.polygon([(px(a), 0), (px(a+k), 0), (px(a+k*2-26), px(h)), (px(a-28-k), px(h))], fill=55)
     s.paste((190, 250, 255, 255), (0, 0), r.filter(ImageFilter.GaussianBlur(px(1.4)))); R = random.Random(11); [bubble(s, R.uniform(4, w-4), R.uniform(4, h-4), R.choice((1.5, 2, 3, 4, 5.5))) for _ in range(24)]
@@ -20,29 +20,29 @@ def front():
     for n, mm, a, b in (('urchin-calm0', 15, W*.19, H*.38), ('jelly-calm0', 12, W*.52, H*.735)): put(o, fig(n, mm), a, b, mm=.6, k=.3); bubble(o, a, b, mm*1.45)
     put(o, fig('fruit-banana', 12, turn=12), W*.72, H*.765, mm=.8, tint=(255, 230, 120), k=.5)
     rect(o, 10, H-33, 62, 23, r=2, fill=WHITE); words(o, 'HIGH RESOLUTION', 13, H-28.6, 4.3, 900, BLACK, 'lm', most=56); words(o, 'VIDEO GAME CARTRIDGE', 13, H-23.9, 4.3, 900, BLACK, 'lm', most=56); words(o, 'for ColecoVision', 13, H-18.9, 3.6, 700, RED, 'lm'); words(o, 'Super Game Module required', 13, H-14.3, 3.4, 700, BLACK, 'lm', most=56)
-    brand(o, W-10-45, H-21.5, 12.5); return o
+    brand(o, W-10-45, H-21.5, 12.5, fill=BLACK); return o
 def back():
-    o = panel(W, H, EDGE); rect(o, 5, 5, W-10, H-10, r=3, fill=BLACK); logo(o, W/2, 17, 17, W-50); para = lambda *a, **k: booklet.para(o, *a, **k)
-    words(o, 'They took the sea. Take it back, one bubble at a time.', W/2, 31, 4.3, 800, SUN, most=W-22); sw = (W-20-8)/3; sh = sw*.75
-    for k, t in enumerate(('Catch them in bubbles...', '...in a hundred caves...', '...and mind the giant!')): x = 10+k*(sw+4); a = Image.open(f'assets/shot{k+1}.png').convert('RGBA').resize((2048, 1536), Image.NEAREST).resize((px(sw), px(sh)), Image.LANCZOS); o.paste(a, (px(x), px(38))); rect(o, x-.6, 37.4, sw+1.2, sh+1.2, outline=WHITE, width=px(.6)); words(o, t, x+sw/2, 42+sh, 3, 600, WHITE, most=sw)
-    words(o, 'Pictures from the game itself, on an emulator.', W/2, 47+sh, 2.5, 500, (170, 180, 200, 255)); y = 56+sh
-    y = para('The giant anglerfish has filled the caves with urchins, crabs, jellyfish and pufferfish. Blow a bubble, catch them, and burst the lot at once: the more go together, the better the fruit that rains down.', 10, y, W-20, 3.7, fill=WHITE)+3
-    for t in ('100 caves with passwords, and a short game of five', 'Four battles with the giant', 'Lightning bubbles, and bubbles to ride', 'For one player'): ImageDraw.Draw(o).ellipse((px(11), px(y-2.1), px(12.6), px(y-.5)), fill=PINK); words(o, t, 15, y, 3.7, 700, WHITE, 'ls'); y += 5.6
+    o = panel(W, H, SILVER); rect(o, 7, 7, W-14, 19, r=3, fill=BLACK); logo(o, W/2, 16.5, 15, W-50); para = lambda *a, **k: booklet.para(o, *a, **k)
+    words(o, 'They took the sea. Take it back, one bubble at a time.', W/2, 31.5, 4.3, 800, BLACK, most=W-22); sw = (W-20-8)/3; sh = sw*.75
+    for k, t in enumerate(('Catch them in bubbles...', '...in a hundred caves...', '...and mind the giant!')): x = 10+k*(sw+4); a = Image.open(f'assets/shot{k+1}.png').convert('RGBA').resize((2048, 1536), Image.NEAREST).resize((px(sw), px(sh)), Image.LANCZOS); o.paste(a, (px(x), px(38))); rect(o, x-.6, 37.4, sw+1.2, sh+1.2, outline=WHITE, width=px(.6)); words(o, t, x+sw/2, 42+sh, 3, 700, BLACK, most=sw)
+    words(o, 'Pictures from the game itself, on an emulator.', W/2, 47+sh, 2.5, 500, GREY); y = 56+sh
+    y = para('The giant anglerfish has filled the caves with urchins, crabs, jellyfish and pufferfish. Blow a bubble, catch them, and burst the lot at once: the more go together, the better the fruit that rains down.', 10, y, W-20, 3.7, fill=BLACK)+3
+    for t in ('100 caves with passwords, and a short game of five', 'Four battles with the giant', 'Lightning bubbles, and bubbles to ride', 'For one player'): ImageDraw.Draw(o).ellipse((px(11), px(y-2.1), px(12.6), px(y-.5)), fill=RED); words(o, t, 15, y, 3.7, 700, BLACK, 'ls'); y += 5.6
     for n, x, mm in (('urchin-calm0', .13, 15), ('crab-calm0', .31, 17), ('jelly-calm0', .5, 14), ('puffer-calm0', .68, 15), ('fruit-grapes', .86, 11)): a = fig(n, mm); o.alpha_composite(a, (px(W*x)-a.width//2, px(H-46)-a.height))
-    rect(o, 10, H-44, W-20, .5, fill=PINK); para('Needs a ColecoVision and Opcode\'s Super Game Module. An unofficial game: not made, licensed or approved by the owners of those names. Game and characters (c) 2027 Bananai. Copy it freely, unchanged and at no charge; to sell it, ask first. Program, pictures and music made with Claude.', 10, H-38.5, W-20, 2.7, fill=(205, 212, 228, 255)); oneline(o, W/2, H-13.5, 7, WHITE, 'mm'); return o
+    rect(o, 10, H-44, W-20, .5, fill=BLACK); para('Needs a ColecoVision and Opcode\'s Super Game Module. An unofficial game: not made, licensed or approved by the owners of those names. Game and characters (c) 2027 Bananai. Copy it freely, unchanged and at no charge; to sell it, ask first. Program, pictures and music made with Claude.', 10, H-38.5, W-20, 2.7, fill=BLACK); oneline(o, W/2, H-13.5, 7, BLACK, 'mm'); return o
 def spine():
-    o = panel(H, T, BLACK); brand(o, 7, T/2, 10); logo(o, H/2+8, T/2, 13, H*.42); words(o, 'for ColecoVision', H-7, T/2-2.2, 3.5, 700, WHITE, 'rm'); words(o, 'Super Game Module', H-7, T/2+2.6, 2.9, 600, SUN, 'rm'); return o.transpose(Image.ROTATE_270)
-def lid(): o = panel(W, T, BLACK); logo(o, W*.32, T/2, 11, W*.5); oneline(o, W-8, T/2, 6.5, WHITE, 'rm'); return o
+    o = panel(H, T, SILVER); brand(o, 7, T/2, 10, fill=BLACK); rect(o, H/2+8-H*.22, 2.5, H*.44, T-5, r=2.5, fill=BLACK); logo(o, H/2+8, T/2, 12, H*.39); words(o, 'for ColecoVision', H-7, T/2-2.2, 3.5, 700, BLACK, 'rm'); words(o, 'Super Game Module', H-7, T/2+2.6, 2.9, 600, BLACK, 'rm'); return o.transpose(Image.ROTATE_270)
+def lid(): o = panel(W, T, SILVER); rect(o, 6, 2.5, W*.52, T-5, r=2.5, fill=BLACK); logo(o, 6+W*.26, T/2, 11, W*.45); oneline(o, W-8, T/2, 6.5, BLACK, 'rm'); return o
 def net():
     o = Image.new('RGBA', (px(420), px(297)), WHITE); x0, y0 = (420-2*W-2*T-GLUE)/2, (297-H)/2; X = [x0, x0+W, x0+W+T, x0+2*W+T, x0+2*W+2*T, x0+2*W+2*T+GLUE]; d = ImageDraw.Draw(o); q = lambda *p: [(px(a), px(b)) for a, b in p]; y1 = y0+H
     if x0 < 4 or y0-T-TUCK < 4: sys.exit('this box does not fit on an A3 sheet')
     cut = lambda *p: d.line(q(*p), fill=(0, 0, 0, 255), width=px(.2))
     def fold(a, b, c, e):
         n = int(max(c-a, e-b)/4)
-        for k in range(n): d.line(q((a+(c-a)*k/n, b+(e-b)*k/n), (a+(c-a)*(k+.5)/n, b+(e-b)*(k+.5)/n)), fill=(150, 150, 160, 255), width=px(.25))
+        for k in range(n): d.line(q((a+(c-a)*k/n, b+(e-b)*k/n), (a+(c-a)*(k+.5)/n, b+(e-b)*(k+.5)/n)), fill=(90, 90, 98, 255), width=px(.25))
     for s, y in ((-1, y0), (1, y1)):
-        a, b = X[2], X[3]; d.polygon(q((a, y), (b, y), (b, y+s*T), (b-5, y+s*(T+TUCK)), (a+5, y+s*(T+TUCK)), (a, y+s*T)), fill=BLACK)
-        for a, b in ((X[1], X[2]), (X[3], X[4])): p = ((a, y), (a+2, y+s*DUST), (b-2, y+s*DUST), (b, y)); d.polygon(q(*p), fill=BLACK); cut(*p)
+        a, b = X[2], X[3]; d.polygon(q((a, y), (b, y), (b, y+s*T), (b-5, y+s*(T+TUCK)), (a+5, y+s*(T+TUCK)), (a, y+s*T)), fill=SILVER)
+        for a, b in ((X[1], X[2]), (X[3], X[4])): p = ((a, y), (a+2, y+s*DUST), (b-2, y+s*DUST), (b, y)); d.polygon(q(*p), fill=SILVER); cut(*p)
     a = lid(); o.paste(a, (px(X[2]), px(y0-T))); o.paste(a.rotate(180), (px(X[2]), px(y1)))
     for s, y in ((-1, y0), (1, y1)): a, b = X[2], X[3]; cut((a, y), (a, y+s*T), (a+5, y+s*(T+TUCK)), (b-5, y+s*(T+TUCK)), (b, y+s*T), (b, y)); fold(a, y+s*T, b, y+s*T); cut((X[0], y), (X[1], y))
     for a, x in ((back(), 0), (spine(), 1), (front(), 2), (spine(), 3)): o.paste(a, (px(X[x]), px(y0)))
@@ -64,6 +64,6 @@ def mock():
     Z = 2; o = sea(1920*Z, 1280*Z, [(255, 214, 120), (250, 150, 150), (196, 96, 196)]); sh = Image.new('L', o.size); d = ImageDraw.Draw(sh); v = lambda *p: [(x*Z, y*Z) for x, y in p]
     b = booklet.p1().resize((105*12, 148*12), Image.LANCZOS); c = cartridge(12); box = v((230, 130), (930, 90), (930, 1150), (230, 1090)); side = v((110, 165), (230, 130), (230, 1090), (110, 1040)); bk = v((1010, 250), (1480, 205), (1520, 870), (1050, 915)); ct = v((1400, 560), (1795, 595), (1745, 1185), (1350, 1150))
     for p in (box, side, bk, ct): d.polygon([(x+18*Z, y+26*Z) for x, y in p], fill=150)
-    o.paste((60, 20, 70, 255), (0, 0), sh.filter(ImageFilter.GaussianBlur(22*Z))); warp(o, shade(spine(), .3), side); warp(o, front(), box); warp(o, b, bk); warp(o, c, ct); return o.resize((1920, 1280), Image.LANCZOS).convert('RGB')
+    o.paste((60, 20, 70, 255), (0, 0), sh.filter(ImageFilter.GaussianBlur(22*Z))); warp(o, shade(spine(), .22), side); warp(o, front(), box); warp(o, b, bk); warp(o, c, ct); return o.resize((1920, 1280), Image.LANCZOS).convert('RGB')
 if __name__ == '__main__':
     n = net().convert('RGB'); n.save('box.pdf', resolution=300, quality=92); n.resize((2100, 1485), Image.LANCZOS).save('../build/box.png'); front().convert('RGB').save('box-front.png'); mock().save('mock.png')
