@@ -228,7 +228,7 @@ u8 menu(void)                                        /* where to begin; 255 for 
 	static const char *const lines[] = { "100 CAVES", "PASSWORD", "SHORT GAME: 5 CAVES" };
 	u8 on = 0, i; u16 idle;
 	for (;;) {
-		black(); middle(3, "AXO NEON", 0xB1); middle(20, "STICK AND LEFT BUTTON", 0x71); screen(1);
+		black(); middle(3, "AXO NEON", 0xB1); middle(17, "LEFT BUTTON JUMPS", 0x71); middle(19, "RIGHT BUTTON BLOWS BUBBLES", 0x71); middle(21, "* PAUSES", 0x71); screen(1);
 		for (;;) {
 			for (i = 0; i < 3; i++) middle(8 + i * 3, lines[i], i == on ? 0xB1 : 0xE1);
 			for (idle = 0; !wait_press(1); ) if (++idle > 3000) return 255;
@@ -244,7 +244,7 @@ u8 menu(void)                                        /* where to begin; 255 for 
 u8 title(void)
 {
 	quiet(); picture(BANK_TITLE);
-	middle(21, "LEFT BUTTON JUMPS", 0x71); middle(22, "RIGHT BUTTON BLOWS BUBBLES", 0x71); middle(23, "PRESS A BUTTON", 0xB1);
+	middle(21, "BANANAI.GAMES", 0x71); middle(23, "PRESS A BUTTON", 0xB1);
 	blank = 0; (void)VC; screen(1); play(T_TITLE);
 	return wait_press(1000);
 }

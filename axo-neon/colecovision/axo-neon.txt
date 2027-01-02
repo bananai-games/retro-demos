@@ -1,0 +1,40 @@
+AXO NEON for ColecoVision
+by bananai.games - https://bananai.games
+
+A new game for a console of 1982: trap the enemies in bubbles, burst them, take
+the fruit, and beat the giant anglerfish. 100 caves, and a short game of five.
+
+WHAT IT NEEDS
+  A ColecoVision with Opcode's Super Game Module, or an emulator that has it.
+  The file, axo-neon.col, is a MegaCart of 128 KB. Tried in the emulator
+  Gearcoleco only, never on a real console: if you do, tell us how it goes.
+
+CONTROLS
+  Stick              walk
+  Left button, up    jump, also up through the ledges
+  Right button       blow a bubble
+  * or #             pause
+  After GAME OVER: left goes on from the same cave, right ends.
+
+HOW TO PLAY
+  A bubble that touches an enemy holds it. Burst the bubble from below, from
+  above or with your back, and the enemy turns into fruit: many at once are
+  worth more. Hold jump to ride on bubbles. Do not wait too long: a caught
+  enemy gets out again, angry. Bubbles with lightning shoot both ways, and are
+  the only thing that hurts the giant. It waits in caves 25, 50, 75 and 100.
+  Every fifth cave shows a password in the top row: write it down.
+
+CREDITS
+  Game and characters: Bananai. Code, pictures and music made with Claude.
+
+LICENCE
+  You may copy and share this ROM freely, unchanged and at no charge, with this
+  file beside it. You may put it on a cartridge, with our label, for yourself
+  or a friend; to sell it, ask us first. The source code is under the MIT
+  licence, the pictures (not the characters) and the music under CC BY 4.0.
+  The characters and the names Axo Neon and Bananai are reserved. It comes with
+  no warranty. ColecoVision and Super Game Module are names of their owners,
+  who have no part in this.
+
+  Source code and the label: https://github.com/bananai-games/retro-demos
+  Axo Neon for your browser, free: https://bananai.games

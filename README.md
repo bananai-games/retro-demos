@@ -150,6 +150,8 @@ Click a picture to watch its film.
   licence covers them, in any form: pictures, screenshots, models, animations, or the same content held as data or drawn by a
   program. You may build and run the demos as they are; to publish something of your own made from them, put your own
   characters in their place.
+- **The finished games** (the cartridges and discs of `axo-neon/`, such as `axo-neon.col`, and their labels): copy and share
+  them freely, unchanged and at no charge, characters included. To sell them, ask first.
 
 The names Bananai and Axo Neon are not covered by either licence. The consoles' names belong to their owners, who have
 no part in this. The compilers and emulators are not included; each has its own licence.
