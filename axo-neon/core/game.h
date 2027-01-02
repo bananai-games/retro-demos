@@ -6,12 +6,12 @@
 #ifndef GAME_H
 #define GAME_H
 #if defined(__SDCC)
-typedef unsigned char u8; typedef signed char s8; typedef unsigned int u16; typedef signed int s16;
+typedef unsigned char u8; typedef signed char s8; typedef unsigned int u16; typedef signed int s16; typedef unsigned long u32;
 #define FAST static             /* a fixed place is quicker to reach than the stack */
 #else
 #define FAST
 #include <stdint.h>
-typedef uint8_t u8; typedef int8_t s8; typedef uint16_t u16; typedef int16_t s16;
+typedef uint8_t u8; typedef int8_t s8; typedef uint16_t u16; typedef int16_t s16; typedef uint32_t u32;
 #endif
 
 #define WIDE 32
@@ -35,7 +35,8 @@ typedef struct {
 } Player;
 
 enum { GONE, CALM, ANGRY, TRAPPED, THROWN };
-enum { URCHIN, CRAB, SMALL };   /* SMALL: an urchin half the size, spat by the giant */
+enum { URCHIN, CRAB, SMALL, JELLY, PUFFER };     /* SMALL: an urchin half the size, spat by the giant. The jelly swims
+                                   slantwise, the puffer does nothing but hop */
 typedef struct {
 	u8 mood, px, py, kind, charge, ticks;  /* what is drawn, first and in this order */
 	s16 x, y, vx, vy;
@@ -75,11 +76,14 @@ typedef struct {
 	u8 rock[HIGH][4];           /* a bit a tile */
 	u8 start_x, start_y, treat_x, treat_y;
 	u8 gather;                  /* the column bubbles meet at, under the roof */
-	u8 look, sparks, boss;      /* sparks: every so many 64ths of a tick, 0 never */
+	u8 look, sparks, boss;      /* sparks: every so many pairs of ticks, 0 never; boss: how hard, from 1 */
 	Place foes[FOES];           /* kind 255: nobody */
 } Cave;
-enum { CAVES = 5 };
-extern const Cave caves[CAVES];
+/* The hundred, and after them the five of the short game. */
+enum { SHORT = 100, CAVES = 105 };
+#define LEVEL(c) ((u8)((c) < SHORT ? (c) + 1 : (c) - SHORT + 1))    /* as it is called */
+extern Cave here;               /* the one being played */
+extern void cave_read(u8 n, Cave *to);  /* the console's: wherever it keeps them */
 
 extern u8 map[HIGH * WIDE];     /* 1 a ledge, 3 a wall */
 extern Player player;
@@ -91,7 +95,7 @@ extern Mark marks[MARKS];
 extern Bolt bolts[2];
 extern Boss boss;
 extern u8 cave_now, lives, phase;
-extern u16 score, best;         /* in tens */
+extern u32 score, best;         /* in tens, 99999 at most */
 extern u16 events, clock_, phase_left;
 extern u16 seed;
 

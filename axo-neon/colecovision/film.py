@@ -11,7 +11,8 @@ def run(*a): return subprocess.run([FF, '-hide_banner', *a], capture_output=True
 # ---- when each cave begins: the picture goes black for a moment before it
 log = run('-i', IN, '-vf', 'blackdetect=d=0.05:pic_th=0.995:pix_th=0.05', '-an', '-f', 'null', '-').stderr
 black = [(float(a), float(b)) for a, b in re.findall(r'black_start:([\d.]+) black_end:([\d.]+)', log)]; length = re.search(r'Duration: (\d+):(\d+):([\d.]+)', log); length = int(length[1])*3600+int(length[2])*60+float(length[3])
-start = black[0][1] if black[0][0] < .2 else 0; later = [b for b in black if b[0] > .2]; starts = [int(x) for x in open('../build/film.bin.txt').read().split()]
+start = black[0][1] if black[0][0] < .2 else 0; later = [b for b in black if b[0] > .2][1:];       # the first is between who made it and the title
+starts = [int(x) for x in open('../build/film.bin.txt').read().split()]
 print('black:', black, 'length', length); assert len(later) >= 5, later
 def at(tick): c = max(k for k in range(5) if starts[k] <= tick); return later[c][1]+(tick-starts[c])/59.92
 # ---- what the strip says, from which tick on: a heading and a few words
@@ -30,7 +31,7 @@ SAY = [
     (3440, 'LIGHTNING', 'This hurts it:\neight hits\nto win'),
     (4100, 'MIND', 'the small\nurchins\nit spits'),
     (5315, 'BEATEN!', 'It rains fruit'),
-    ('end', 'FREE ROM', 'The link is\nbelow. It needs\nthe Super Game\nModule'),
+    ('end', 'FREE ROM', '100 caves and\nthis short game.\nThe link is below.\nIt needs the\nSuper Game\nModule'),
 ]
 def strip(n, head, words):
     im = Image.new('RGB', (SIDE, H), (14, 10, 34)); d = ImageDraw.Draw(im)

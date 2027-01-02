@@ -16,7 +16,7 @@ def sprites():
 def pack(g, c):
     b = [int(''.join('01'[x == c] for x in r), 2) for r in g]; return bytes(v >> 8 for v in b)+bytes(v & 255 for v in b)
 figures = 0
-TWO = ('axo', 'urchin', 'crab', 'small'); H = []; pats = bytearray()
+TWO = ('axo', 'urchin', 'crab', 'small', 'jelly', 'puffer'); H = []; pats = bytearray()
 def add(name, d): H.append(f'#define S_{name.upper()} {(figures+len(pats))//8}'); pats.extend(d)
 S, order = sprites()
 # ---- what fruit was worth
@@ -27,14 +27,15 @@ def worths():
         for k, ch in enumerate(w):
             for r in range(5): g[5+r] |= D35[ch][r] << (13-x-k*4)
         add('p'+w, bytes(v >> 8 & 255 for v in g)+bytes(v & 255 for v in g))
-order = [n for n in order if n not in ('bubble', 'spark') and 'crab' not in n]
-for n in order+['bubble', 'p', 'crab_1', 'crab_2', 'small_crab']:               # the crabs last: the giant takes their place
+LAST = ['jelly_1', 'jelly_2', 'puffer_1', 'puffer_2', 'small_jelly', 'small_puffer', 'crab_1', 'crab_2', 'small_crab']
+order = [n for n in order if n not in ['bubble', 'spark', 'life']+LAST]
+for n in order+['bubble', 'p']+LAST:               # the last ones are not where the giant is, who takes their place
     if n == 'p': worths(); continue
     g, lr = S[n]
     for way, h in ((('_R', g), ('_L', [r[::-1] for r in g])) if lr else (('', g),)):
         add(n+way, pack(h, '#'))
         if n.startswith(TWO): add(n+way+'_O', pack(h, 'o'))
-H.append(f'#define CRABS {len(pats)-6*32}'); pats, base = bytearray(), bytes(pats); figures = len(base)-6*32
+H.append(f'#define CRABS {len(pats)-18*32}'); pats, base = bytearray(), bytes(pats); figures = len(base)-18*32
 # ---- the giant: a picture of 64 by 56 in 9 by 8 tiles at every second pixel, and its white parts as figures
 def giant(path):
     im = Image.open(path).convert('L'); return [[im.getpixel((x, y)) for x in range(64)] for y in range(56)]       # 0 water, 120 body, 255 white, 200 lantern
@@ -84,6 +85,18 @@ def rocks():
         o.append((n, tiles([r.split() for r in L[i+1:i+1+k]]))); i += k+1
     return o
 R = rocks(); rock = b''.join(d for n, d in R[:-1]); plant = R[-1][1]; assert len(rock) == 5*96
+# The same five in other colours, for the hundred caves: every cave's `look` is rock + 5 * tint.
+def tint(d, t):
+    F = ((4, 5, 7), (12, 2, 3), (6, 8, 9), (4, 13, 9)); own = [f for f in F[:3] if sum(v >> 4 in f for v in d) > 40]; own = own[0] if own else None
+    m = {}
+    if t:
+        new = F[({(4, 5, 7): 0, (12, 2, 3): 1, (6, 8, 9): 2}.get(own, 3)+t) % 4]; m = dict(zip(own or (), new))
+        if not own: m = {10: new[1], 11: new[2], 13: new[1], 4: new[0] if new[0] != 4 or t else 4}
+    return bytes(b if k & 8 == 0 else m.get(b >> 4, b >> 4) << 4 | m.get(b & 15, b & 15) for k, b in enumerate(d))
+looks = b''.join(tint(rock[k*96:k*96+96], t) for t in range(4) for k in range(5))
+# ---- who made it: the B on its own blue, and the name
+def dots(path, w, h):
+    im = Image.open(path).convert('L'); assert im.size == (w, h), im.size; return b''.join(bytes(sum((im.getpixel((c+x, r+y)) > 127) << (7-x) for x in range(8)) for y in range(8)) for r in range(0, h, 8) for c in range(0, w, 8))
 # ---- letters, 5 by 7 made bold
 G = ' !-./0123456789:?ABCDEFGHIJKLMNOPQRSTUVWXYZ*'
 F = '0000000000 00005F0000 0808080808 0060600000 2010080402 3E5149453E 00427F4000 4261514946 2141454B31 1814127F10 2745454539 3C4A494930 0171090503 3649494936 064949291E 0036360000 0201510906 7E1111117E 7F49494936 3E41414122 7F4141221C 7F49494941 7F09090901 3E4149497A 7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F020C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E 7F09192946 4649494931 01017F0101 3F4040403F 1F2040201F 3F4038403F 6314081463 0708700807 6151494543 2A1C7F1C2A'.split()
@@ -122,9 +135,12 @@ for h in open(film or 'assets/demo.bin', 'rb').read():
 def load(p): return open(p, 'rb').read() if os.path.exists(p) else b'\0'*12288
 bank = {k: B[k] for k in B}; bank[4] = load('assets/title.sc2'); bank[5] = load('assets/end.sc2'); m = bytearray()
 def put(name, d): H.append(f'#define {name} ((const u8 *)0x{0xC000+len(m):X})'); m.extend(d)
-put('PATTERNS', base); H.append(f'#define PATTERNS_N {len(base)}'); put('GIANT_PATTERNS', pats); H.append(f'#define GIANT_N {len(pats)}'); put('RINGS', shifted(ring)+shifted(lit)); put('RISES', shifted(rise(ring))+shifted(rise(lit))); put('ROCK', rock); put('PLANT', plant); put('FONT', font); 
+put('PATTERNS', base); H.append(f'#define PATTERNS_N {len(base)}'); put('GIANT_PATTERNS', pats); H.append(f'#define GIANT_N {len(pats)}'); put('RINGS', shifted(ring)+shifted(lit)); put('RISES', shifted(rise(ring))+shifted(rise(lit))); put('PLANT', plant); put('FONT', font); 
 bank[6] = bytes(m); print('bank 6:', len(m)); assert len(m) <= 0x1400
-m = bytearray(bank[4]); put('DEMO', demo+b'\0'); H.append(f'#define FILM {int(bool(film))}'); H.append(f'#define SEED {0x5A31+int(os.environ.get("SEED", 2))}'); bank[4] = bytes(m)
+cave = list(caves.packed()); HALF = 55
+for k, L in ((0, cave[:HALF]), (1, cave[HALF:])): m = bytearray(bank[k]); put(f'CAVES_{k}', b''.join(L)); bank[k] = bytes(m)
+H.append(f'#define HALF {HALF}'); m = bytearray(bank[2]); put('LOOKS', looks); put('LOGO', dots('assets/logo.png', 88, 88)); put('MAKER', dots('assets/maker.png', 208, 32)); bank[2] = bytes(m)
+m = bytearray(bank[4]); put('DEMO', demo+b'\0'); H.append(f'#define FILM {int(bool(film))}'); H.append(f'#define START {os.environ.get("START", 100)}'); H.append(f'#define SEED {0x5A31+int(os.environ.get("SEED", 2))}'); bank[4] = bytes(m)
 m = bytearray(bank[3]); T = tunes(); put('PSG_NOTES', psg); put('AY_NOTES', ay)
 for k, (n, sp, once, d, c) in enumerate(T): H.append(f'#define T_{n.upper()} {k}'); put(f'TUNE{k}', bytes(d))
 H.append('#define TUNES '+', '.join(f'{{TUNE{k}, {c}, {sp}, {int(once)}}}' for k, (n, sp, once, d, c) in enumerate(T)))
@@ -132,4 +148,3 @@ bank[3] = bytes(m); print('bank 3:', len(m)); assert len(m) <= 0x3400
 for k, d in bank.items(): assert len(d) <= 16384-64, k; open(f'build/bank{k}.bin', 'wb').write(d)
 h = '/* Made by gen/data.py. */\n'+'\n'.join(H)+'\n'
 if not os.path.exists('build/data.h') or open('build/data.h').read() != h: open('build/data.h', 'w', newline='\n').write(h)
-caves.write('build/caves.c')

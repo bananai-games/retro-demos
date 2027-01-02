@@ -12,9 +12,9 @@ enum {
 u8 map[HIGH * WIDE];
 Player player; Foe foes[FOES]; Bubble bubbles[BUBBLES]; Fruit fruits[FRUITS]; Mark marks[MARKS]; Bolt bolts[2]; Boss boss; u8 stirred[BUBBLES];
 u8 cave_now, lives, phase;
-u16 score, best, events, clock_, phase_left, seed;
+u32 score, best, life_at; u16 events, clock_, phase_left, seed;
 static u8 fruit_n, turn, chains, loose, hurried, rain, sparks_in, spark_side, next_mark, grown;
-static const Cave *cave;
+Cave here;
 static const u16 worth[6] = { 50, 100, 200, 400, 800, 300 };
 
 u8 rnd(void)
@@ -39,8 +39,8 @@ static u8 near(u8 bx, u8 by, u8 r)
 
 static void points(u16 tens)
 {
-	score += tens;
-	if (score >= 5000 && !grown) { grown = 1; lives++; events |= E_LIFE; }
+	score += tens; if (score > 99999) score = 99999;
+	if (score >= life_at && (!grown || cave_now < SHORT)) { grown = 1; life_at += 5000; if (lives < 9) { lives++; events |= E_LIFE; } }
 	if (score > best) best = score;
 }
 
@@ -92,6 +92,7 @@ static u8 fall(s16 x, u8 gravity, s16 most)
 	if (f_vy > most) f_vy = most;
 	feet = f_y + PX(8);
 	f_y += f_vy;
+	if (f_y > PX(183)) { f_y = PX(10); return 0; }        /* out through a hole, and in again from above */
 	if (f_vy < 0) {
 		if (f_y < PX(24)) { f_y = PX(24); f_vy = 0; }
 		return 0;
@@ -218,7 +219,7 @@ static void drift(u8 i)
 	vx = B.vx; vy = B.vy; x = B.px; y = B.py;
 	if (y <= 30) {
 		vy -= vy >> 1;
-		n = cave->gather;
+		n = here.gather;
 		if ((u8)(x + 6) < n) vx += 24; else if (x > (u8)(n + 6)) vx -= 24;
 	} else vy -= 30;
 	vx -= vx >> 2; if (vx < 0) vx++;
@@ -269,9 +270,9 @@ static void step_bubbles(void)
 static void spark(void)
 {
 	Bubble *b;
-	if (!cave->sparks) return;
+	if (!here.sparks) return;
 	if (sparks_in) { if (!(turn & 1)) sparks_in--; return; }
-	sparks_in = cave->sparks;
+	sparks_in = here.sparks;
 	b = new_bubble(spark_side ? 32 : 224, 170);
 	spark_side ^= 1;
 	if (b) { b->kind = SPARK; b->age = 0; }
@@ -281,7 +282,7 @@ static void spark(void)
 
 static void place(void)
 {
-	player.px = cave->start_x * 8 + 8; player.py = cave->start_y * 8; player.x = PX(player.px); player.y = PX(player.py);
+	player.px = here.start_x * 8 + 8; player.py = here.start_y * 8; player.x = PX(player.px); player.y = PX(player.py);
 	player.vx = player.vy = 0; player.right = player.px < 128; player.grounded = 1; player.hurt = 0; player.blowing = 0; player.wait = 0;
 }
 
@@ -389,6 +390,28 @@ walk:
 	}
 }
 
+/* The puffer, whenever it comes down. */
+static void hop(s16 speed)
+{
+	FAST u8 luck;
+	luck = rnd();
+	if (!player.hurt && (luck & 7) < 3) F.right = player.px > F.px;
+	F.vx = F.right ? speed : -speed; F.leaps = luck > 200 || (luck > 120 && player.py + 8 < F.py); F.vy = F.leaps ? -2 * LEAP : -2 * 84;
+}
+
+/* The jelly, straight on until there is rock. `leaps` is whether it goes down. */
+static void swim(s16 v)
+{
+	FAST u8 r, c; FAST s16 to;
+	v -= v >> 2;
+	F.vx = F.right ? v : -v;
+	hard = 3; F.x = side(F.x, F.y, F.vx); hard = 2; if (stopped) F.right ^= 1;
+	F.px = (u8)(F.x >> 6); c = F.px >> 3;
+	if (F.leaps) { to = F.y + v; r = (u8)((u8)(to >> 6) + 6) >> 3; if (to > PX(174) || (rows[r][c] && !rows[(u8)(F.py + 6) >> 3][c])) { F.leaps = 0; return; } }
+	else { to = F.y - v; r = (u8)((u8)(to >> 6) - 6) >> 3; if (to < PX(24) || (rows[r][c] && !rows[(u8)(F.py - 6) >> 3][c])) { F.leaps = 1; return; } }
+	F.y = to; F.py = (u8)(to >> 6);
+}
+
 static s16 pace;
 static void step_foe(void)
 {
@@ -407,11 +430,12 @@ static void step_foe(void)
 	F.wait = F.wait > 1 ? F.wait - 2 : F.wait ^ 1;       /* the last bit says whether to think */
 	if (F.kind == CRAB) v += v >> 2;
 	if (F.mood == ANGRY) v += v >> 1;
+	if (F.kind == JELLY) { swim(v); return; }
 	if (F.charge) {
 		F.charge--;
 		F.vx = F.charge > 50 ? 0 : F.right ? v + v : -(v + v);
 		if (!F.charge || !F.grounded) { F.charge = 0; F.wait = 100; }
-	} else if (F.grounded) think(v);
+	} else if (F.grounded) { if (F.kind == PUFFER) hop(v); else think(v); }
 	if (F.vx) {
 		hard = 3; F.x = side(F.x, F.y, F.vx); hard = 2;
 		if (stopped) { F.right ^= 1; F.vx = -F.vx; F.charge = 0; }
@@ -474,7 +498,7 @@ static void step_boss(void)
 		return;
 	}
 	if (b->mouth) b->mouth--;
-	v = 44 + (u8)(8 - b->hits) * 6;
+	v = 38 + here.boss * 6 + (u8)(8 - b->hits) * 6;
 	if (b->hurt > 60) v = 0;
 	b->x += b->right ? v : -v;
 	if (b->x > PX(WALL_R - 8 - 30 + 8)) b->right = 0;
@@ -489,7 +513,7 @@ static void step_boss(void)
 	else {
 		for (i = 0, n = 0; i < FOES; i++) if (foes[i].mood) n++;
 		if (n < 3) { b->mouth = 30; new_foe(SMALL, b->right ? b->px + 20 : b->px - 20, b->py + 6, b->right); events |= E_SPIT; }
-		b->wait = 150;
+		b->wait = 170 - here.boss * 20;
 	}
 	if (!player.hurt && !player.safe && AWAY_(player.px, b->px) < BOSS_W && AWAY_(player.py, b->py) < BOSS_H
 		&& AWAY_(player.px, b->px) + AWAY_(player.py, b->py) < 44) hurt();
@@ -514,9 +538,9 @@ void game_start(u8 number, u8 fresh)
 {
 	u8 i, r, c, b; u8 *m = map; const Place *w;
 	hard = 2; if (!seed) seed = 0x5A31;
-	if (fresh) { score = 0; lives = 4; grown = 0; }
-	cave_now = number; cave = caves + number;
-	for (r = 0; r < HIGH; r++) for (c = 0; c < 4; c++) { b = cave->rock[r][c]; for (i = 0; i < 8; i++) { *m++ = b >> 7; b <<= 1; } }
+	if (fresh) { score = 0; lives = 4; grown = 0; life_at = 5000; }
+	cave_now = number; cave_read(number, &here);
+	for (r = 0; r < HIGH; r++) for (c = 0; c < 4; c++) { b = here.rock[r][c]; for (i = 0; i < 8; i++) { *m++ = b >> 7; b <<= 1; } }
 	/* Rock with rock over or under it is 3: a wall. */
 	for (r = 1, m = map + WIDE; r < HIGH; r++) for (c = 0; c < WIDE; c++, m++) if (*m && (*(m - WIDE) || (r < HIGH - 1 && m[WIDE]))) *m = 3;
 	for (i = 0; i < FOES; i++) foes[i].mood = GONE;
@@ -525,11 +549,11 @@ void game_start(u8 number, u8 fresh)
 	fruit_n = 0;
 	for (i = 0; i < MARKS; i++) marks[i].ticks = 0;
 	bolts[0].on = bolts[1].on = 0; loose = 0; events = 0; clock_ = 0; hurried = 0; chains = 0; rain = 0; turn = 0; sparks_in = 40; spark_side = 0;
-	for (i = 0, w = cave->foes; i < FOES; i++, w++) if (w->kind != 255) new_foe(w->kind, w->x * 8 + 8, w->y * 8, w->x < 16);
-	boss.on = cave->boss; boss.doing = ROAM;
+	for (i = 0, w = here.foes; i < FOES; i++, w++) if (w->kind != 255) new_foe(w->kind, w->x * 8 + 8, w->y * 8, w->x < 16);
+	boss.on = here.boss; boss.doing = ROAM;
 	if (boss.on) { boss.px = 180; boss.py = 72; boss.x = PX(180); boss.y = PX(72); boss.vy = 0; boss.right = 0; boss.hits = 8; boss.hurt = 0; boss.mouth = 0; boss.wait = 150; }
 	place(); player.safe = 60;
-	pace = 46 + number * 4;
+	pace = number < SHORT ? 44 + ((number * 3) >> 3) : 46 + (number - SHORT) * 4;
 	phase = READY; phase_left = READY_TICKS;
 }
 
@@ -543,12 +567,12 @@ void game_tick(u8 input)
 	case CLEARED:
 		phase_left--;
 		if (!phase_left) {
-			if (cave_now + 1 == CAVES) { phase = WON; points((u16)lives * 1000); } else game_start(cave_now + 1, 0);
+			if (cave_now == SHORT - 1 || cave_now == CAVES - 1) { phase = WON; points((u16)lives * 1000); } else game_start(cave_now + 1, 0);
 			return;
 		}
 		if (phase_left > 60 && !rain) { if (!fruit_n) { for (i = 0; i < FOES; i++) if (foes[i].mood) break; if (i == FOES) phase_left = 60; } }
 	}
-	if (phase == PLAY) { clock_++; if (clock_ == 400 && !boss.on) drop(5, cave->treat_x * 8 + 8, cave->treat_y * 8); spark(); }
+	if (phase == PLAY) { clock_++; if (clock_ == 400 && !boss.on) drop(5, here.treat_x * 8 + 8, here.treat_y * 8); spark(); }
 	step_player(input);
 	if (phase == OVER) return;
 	ax = player.px; ay = player.py;
@@ -561,6 +585,6 @@ void game_tick(u8 input)
 	if (rain && !(turn & 7)) { rain--; drop(rnd() & 3, 40 + (rnd() % 176), 30); }
 	if (phase == PLAY) {
 		if (!hurried && clock_ >= HURRY && !boss.on) { hurried = 1; events |= E_ANGRY; for (i = 0; i < FOES; i++) if (foes[i].mood == CALM) foes[i].mood = ANGRY; }
-		if (!loose && !boss.on) { phase = CLEARED; phase_left = CLEAR_TICKS; if (cave->boss) phase_left = 560; points(100); events |= E_CLEAR; }
+		if (!loose && !boss.on) { phase = CLEARED; phase_left = CLEAR_TICKS; if (here.boss) phase_left = 560; points(100); events |= E_CLEAR; }
 	}
 }

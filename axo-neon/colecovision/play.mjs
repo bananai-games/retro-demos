@@ -12,7 +12,7 @@ await e.step(+(process.env.TITLE || 20)); await press('left_button', 4);
 const s = 0x5A31 + +(process.env.SEED || 1); let t = 0, n = 0;
 for (let c = 0; c < starts.length && starts[c] < to; c++) {
 	while ((t = await rd('ticks', 2)) < starts[c] + 3 || t > 60000) { await e.step(3); if (++n > 4000) throw 'lost'; }
-	if (!c) await e.call('write_memory', {area: 2, offset: A.seed, bytes: (s & 255).toString(16).padStart(2, '0') + (s >> 8).toString(16).padStart(2, '0')});
+	if (!c) await e.call('write_memory', {area: 2, offset: A.seed, bytes: (s & 255).toString(16).padStart(2, '0') + ' ' + (s >> 8).toString(16).padStart(2, '0')});
 	const end = Math.min(to, starts[c + 1] ?? keys.length) - 2, l0 = await rd('late', 1), t0 = t; let C = [], held = 0, w = 0;
 	const wait = () => { if (w) C.push({wait: w}); w = 0; }, go = async () => { wait(); if (C.length) { const r = await e.call('controller_macro', {commands: C}); if (r.isError) console.log(e.text(r).slice(0, 300)); } C = []; };
 	for (let k = t; k < end; k++) {

@@ -7,9 +7,9 @@ cd "$(dirname "$0")"; B="/c/Program Files/SDCC/bin"; PATH="$B:$PATH"; mkdir -p b
 python gen/data.py
 "$B/sdasz80" -lo build/start.rel src/start.s
 O="-mz80 --opt-code-speed --max-allocs-per-node ${N:-8000} -I../core"; pids=""; rels=""
-for f in src/main.c src/show.c src/video.c src/sound.c ../core/game.c build/caves.c; do n=$(basename $f .c)
+for f in src/main.c src/show.c src/video.c src/sound.c ../core/game.c; do n=$(basename $f .c)
 	rels="$rels build/$n.rel"; new=""; for h in $f src/*.h ../core/game.h build/data.h build.sh; do [ $h -nt build/$n.rel ] && new=1; done; [ -n "$new$DEF$N" ] || continue
-	case $n in show|caves) k="--codeseg BANK6 --constseg BANK6";; sound) k="--codeseg BANK3 --constseg BANK3";; *) k="";; esac   # beside what they use
+	case $n in show) k="--codeseg BANK6 --constseg BANK6";; sound) k="--codeseg BANK3 --constseg BANK3";; *) k="";; esac   # beside what they use
 	"$B/sdcc" $O $k $DEF -c $f -o build/$n.rel & pids="$pids $!";
 done
 for p in $pids; do wait $p; done

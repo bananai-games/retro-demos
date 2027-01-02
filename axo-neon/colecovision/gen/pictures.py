@@ -64,4 +64,14 @@ def end():
         y = 70 if h > 50 else 44
         if os.path.exists(F+n+'.png'): put(o, fig(n, h, flip=n.startswith('four')), x, y)
     put(o, fig('boss-sad', 80), 84, 84); d.rectangle((0, 168, 255, 191), fill=(0, 0, 0)); d.rectangle((0, 0, 255, 31), fill=(0, 0, 0)); sc2(o, 'assets/end.sc2')
-if __name__ == '__main__': giant(); title(); end()
+def logo():
+    """The maker's, from the site's own banner, in one colour: the blue is the chip's."""
+    a = Image.open('../../../bananai/public/assets/brand/youtube-banner.png').convert('RGB'); b = a.crop((332, 426, 632, 726)).resize((88, 88), Image.LANCZOS); p = np.array(b).astype(int); o = p[:, :, 0] > 175
+    ins = p[:, :, 2] > 140
+    for y in range(88):
+        for x in range(88):
+            i, j = min(x//8, 10-x//8), min(y//8, 10-y//8)
+            if i*j == 0 and i+j < 3: o[y, x] = ins[y, x]                 # in the tiles of the round corners: the blue, over black
+    Image.fromarray((o*255).astype('uint8')).save('assets/logo.png')
+    c = a.crop((690, 470, 1722, 596)); c = c.resize((200, round(200*c.height/c.width)), Image.LANCZOS).convert('L').point(lambda v: 255 if v > 135 else 0); m = Image.new('L', (208, 32)); m.paste(c, (4, 4)); m.save('assets/maker.png')
+if __name__ == '__main__': giant(); title(); end(); logo()

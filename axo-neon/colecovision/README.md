@@ -2,12 +2,13 @@
 
 A game for the ColecoVision (1982) with Opcode's **Super Game Module** (2012):
 24 KB more of memory and three more voices. Without the module it says so and
-stops. A MegaCart of 128 KB.
+stops. A MegaCart of 128 KB, ready to play: [`axo-neon.col`](axo-neon.col).
 
 **Controls:** the stick walks, the left button (or up) jumps, the right button
 blows a bubble, `*` or `#` pauses. After GAME OVER the left button goes on from
 the same cave with no points, the right one ends. Left alone, the title shows a
-game being played.
+game being played. The menu has the hundred caves, a password to go on from every
+fifth one, and the short game of five that is in the film.
 
 ## How it works
 
@@ -17,6 +18,8 @@ game being played.
 - The axolotl, the enemies, the fruit and the bubbles just blown are the chip's
   own figures, four to a line. Who is first changes at each picture.
 - The giant is 64 by 56 dots, in tiles, at every second dot: 64 pictures of it.
+- The hundred caves fill 12 KB, in the room the giant leaves in its banks; five
+  kinds of rock in four colours.
 - The game is worked out 60 times a second. Some pictures take longer than one
   turn of the beam and the next ones make up for it: in the films no tick is lost.
 
@@ -27,7 +30,8 @@ Code, pictures and music were made with Claude. No line of Coleco's is included.
     sh build.sh                        # build/axo-neon.col
     ART=1 sh build.sh                  # the two big pictures and the giant too
     N=1000 sh build.sh                 # quicker to compile, slower to run
-    FILM=../build/x.bin SEED=2 sh build.sh   # one that plays by itself a list made by core/play.c
+    FILM=../build/x.bin SEED=2 START=100 sh build.sh   # one that plays by itself a list
+                                       # made by core/play.c, from that cave (100: the short game)
 
 It needs SDCC 4.6.0 in `C:\Program Files\SDCC` and Python with numpy and Pillow.
 `build/bios.rom` is ours, a few instructions that start it, so that an emulator
@@ -39,7 +43,8 @@ These need Gearcoleco in `../../tools/gear` and Node:
 
 - `play.mjs` - a list of moves through the emulator's pad, and the ticks lost;
 - `film.mjs`, then `film.py` - the film, out of a build made with `FILM=`;
-- `checks.mjs over|pause|attract|bare` - what a game alone does not show;
+- `checks.mjs over|pause|attract|bare|maker|word XXXX|tour 6 57...` - what a game
+  alone does not show, and what any cave looks like;
 - `where.mjs` - where the time of a picture goes.
 
 ## Before changing it
@@ -50,10 +55,11 @@ These need Gearcoleco in `../../tools/gear` and Node:
   `sprites_up` is faster than that only when the beam is going back up.
   An emulator does not show the mistake, a console would.
 - The last 64 bytes of a bank switch banks when read: `pack.py` refuses them.
-- Two banks also hold code: `show.c` and the caves with the small pictures,
+- Two banks also hold code: `show.c` with the small pictures,
   `sound.c` with the tunes. They run only with their bank in place.
 
 ## State
 
-Run in Gearcoleco 1.8.3 only, from the title to the end. **Never tried on a real
+Run in Gearcoleco 1.8.3 only: the short game from the title to the end, and some of
+the hundred caves; the others only in the rules, on a computer. **Never tried on a real
 console**, nor with a real module.

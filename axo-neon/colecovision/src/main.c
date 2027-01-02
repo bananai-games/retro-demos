@@ -4,11 +4,22 @@
 #include "show.h"
 
 u8 late, bubble_colour, frame, shown_lives, giant_step, giant_x, giant_y, giant_seen, giant_pose, digits[7];
-u16 shown_score; Drawn drawn[BUBBLES];
+u32 shown_score; u8 look_now[96], keys; static u8 stick; Drawn drawn[BUBBLES];
 static u8 held, was, demo_on;
 
 u8 ticks_lo; u16 ticks;                  /* for whoever watches from outside */
 static const u8 *demo_at; static u8 demo_left, demo_held;  /* a game already played: pairs of how long and what, 0 at the end */
+
+/* The caves lie where the giant leaves room. */
+void cave_read(u8 n, Cave *to)
+{
+	u8 i, *d = (u8 *)to; const u8 *s;
+	if (n < HALF) { bank(0); s = CAVES_0 + (u16)n * sizeof(Cave); } else { bank(1); s = CAVES_1 + (u16)(u8)(n - HALF) * sizeof(Cave); }
+	for (i = sizeof(Cave); i; i--) *d++ = *s++;
+	bank(2); s = LOOKS + (u16)to->look * 96; d = look_now;
+	for (i = 96; i; i--) *d++ = *s++;
+	bank(BANK_REST);
+}
 
 void wait_frame(void)
 {
@@ -30,8 +41,9 @@ static void setup(void)
 
 /* A line of words over the cave, and the cave again. They are crossed into the
    canvas, as the bubbles are: one passing over the other ruins neither. */
-#define WORDS 14                                    /* and two rows under it: nobody starts there in any cave */
-static const char *said[24];
+#define WORDS words                                 /* and two rows under it */
+static u8 words;
+static const char *said[25];
 static void cross(u8 row, const char *s)
 {
 	u8 c, k; const u8 *f, *t; u8 *d;
@@ -116,30 +128,30 @@ static void draw_giant(void)
 /* ---- the pad ---- */
 static void pad(void)
 {
-	u8 v, h = 0;
+	u8 v, h = 0, k;
 	PAD_STICK = 0; __asm__("nop\nnop"); v = ~PAD_1;
-	if (v & 1) h |= JUMP; if (v & 2) h |= RIGHT; if (v & 8) h |= LEFT; if (v & 0x40) h |= JUMP;
+	k = (v & 15) | ((v & 0x40) >> 2); if (v & 1) h |= JUMP; if (v & 2) h |= RIGHT; if (v & 8) h |= LEFT; if (v & 0x40) h |= JUMP;
 	PAD_KEYS = 0; __asm__("nop\nnop"); v = ~PAD_1;
-	if (v & 0x40) h |= BLOW;
+	if (v & 0x40) { h |= BLOW; k |= 32; }
 	v = (v ^ 15) & 15; if (v == 9 || v == 6) h |= 128;       /* * or # */
-	was = held; held = h;
+	was = held; held = h; keys = k & ~stick; stick = k;      /* what has just been pressed */
 }
 #define PRESSED(k) ((held & (k)) && !(was & (k)))
 
 /* ---- the pages ---- */
 u8 wait_press(u16 most)
 {
-	while (most--) { wait_frame(); sound(); pad(); frame++; seed += frame; if (PRESSED(JUMP | BLOW | 128)) return 1; }
+	while (most--) { wait_frame(); sound(); pad(); frame++; seed += frame; if (keys || PRESSED(128)) return 1; }
 	return 0;
 }
 void picture(u8 b) { screen(0); bank(b); load(0, (const u8 *)0xC000, 0x1800); load(0x2000, (const u8 *)0xD800, 0x1800); bank(BANK_REST); }
 
 static void new_cave(u8 again)
 {
-	static char s[7]; const char *w = "CAVE 1"; u8 i; for (i = 0; i < 7; i++) s[i] = w[i];
-	screen(0); draw_cave(); for (i = 0; i < 24; i++) said[i] = 0; print(0, 2, "SCORE", 0); print(0, 23, "CAVE", 0);
-	s[5] = '1' + cave_now; over(WORDS, boss.on ? "THE GIANT" : s, 0xB1); over(WORDS + 2, demo_on && !FILM ? "AXO NEON  PRESS A BUTTON" : "READY!", 0xF1);
-	draw_figures(); status(); status(); wait_frame(); sprites_up(); blank = 0; screen(1);
+	static char s[9]; const char *w = "CAVE "; u8 i; for (i = 0; i < 5; i++) s[i] = w[i]; called(s + 5);
+	screen(0); draw_cave(); head(); for (i = 0; i < 24; i++) said[i] = 0;
+	words = calm_rows(); over(WORDS, boss.on ? "THE GIANT" : s, 0xB1); over(WORDS + 2, demo_on && !FILM ? "AXO NEON  PRESS A BUTTON" : "READY!", 0xF1);
+	draw_figures(); status(); status(); tell_word(); wait_frame(); sprites_up(); blank = 0; screen(1);
 	if (!again) play(boss.on ? T_GIANT : T_CAVE);
 }
 
@@ -161,10 +173,10 @@ static u8 game(u8 from, u8 fresh)
 		k = held & 15; game_tick(k); ticks++; frame++;
 		ears();
 		if (cave_now != cave) {
-			cave = cave_now; new_cave(caves[cave].boss ? 0 : 1); if (!caves[cave].boss) play(T_CAVE); before = phase; giant_step = 0; continue;
+			cave = cave_now; new_cave(here.boss ? 0 : 1); if (!here.boss) play(T_CAVE); before = phase; giant_step = 0; continue;
 		}
 		if (phase != before) {
-			if (phase == PLAY) { clean(WORDS); clean(WORDS + 2); }
+			if (phase == PLAY) { clean(WORDS); clean(WORDS + 2); if (word_told) head(); }
 			if (phase == CLEARED) { play(T_CLEAR); over(WORDS, "WELL DONE!", 0xB1); }
 			if (phase == OVER) { play(T_OVER); over(WORDS, "GAME OVER", 0x81); over(WORDS + 2, "LEFT GOES ON  RIGHT ENDS", 0xF1); }
 			if (phase == WON) return WON;
@@ -175,14 +187,24 @@ static u8 game(u8 from, u8 fresh)
 	}
 }
 
+static void logo(void)
+{
+	u8 r, k; u16 a;
+	screen(0); fill(0, 0, 0x1800); fill(0x2000, 0xF1, 0x1800); bank(2);
+	for (r = 0; r < 11; r++) { a = ((u16)(r + 4) << 8) | 80; load(a, LOGO + (u16)r * 88, 88); fill(a + 0x2000, 0xF4, 88); k = r == 0 || r == 10 ? 24 : r < 3 || r > 7 ? 8 : 0; fill(a + 0x2000, 0x41, k); fill(a + 0x2058 - k, 0x41, k); }
+	for (r = 0; r < 4; r++) load(((u16)(r + 16) << 8) | 24, MAKER + (u16)r * 208, 208);
+	bank(BANK_REST); maker();
+}
+
 void main(void)
 {
 	u8 end, cave;
-	setup(); quiet();
+	setup(); quiet(); logo();
 	for (;;) {
-		demo_on = !title(); cave = 0; 
+		demo_on = !title(); cave = SHORT;
+		if (!FILM && !demo_on && (cave = menu()) == 255) continue;
 		if (FILM) demo_on = 1;
-		if (demo_on) { u16 s = seed; seed = SEED; demo_at = DEMO; demo_left = 0; end = game(0, 1); seed = s; if (end == WON) won(); continue; }
+		if (demo_on) { u16 s = seed; seed = SEED; demo_at = DEMO; demo_left = 0; end = game(START, 1); seed = s; if (end == WON) won(); continue; }
 		while ((end = game(cave, 1)) == PLAY) cave = cave_now;
 		if (end == WON) won();
 	}
