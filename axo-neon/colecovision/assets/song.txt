@@ -1,0 +1,65 @@
+; The tunes. `tune name speed chords...`: speed in television frames a
+; sixteenth; then the lead, a line a bar: a note, . holds, - silence. Bass,
+; arpeggio and drums follow from the chords and the style after the colon.
+tune title 7 : soft | C Am F G C Am F G
+E5 . . . G5 . . . C6 . . . B5 . G5 .
+A5 . . . E5 . . . A5 . . . G5 . E5 .
+F5 . . . A5 . . . C6 . . . A5 . F5 .
+G5 . . . . . D5 . G5 . A5 . B5 . . .
+C6 . . . G5 . . . E6 . . . D6 . C6 .
+A5 . . . C6 . . . E6 . . . C6 . A5 .
+F5 . A5 . C6 . F6 . E6 . . . D6 . C6 .
+D6 . . . B5 . . . G5 . . . . . . .
+tune cave 6 : bounce | C C F G C C F G Am F C G Am F G G F G Em Am F G C C
+E5 . G5 . - . G5 . C6 . G5 . E5 . - .
+E5 . G5 . - . A5 . G5 . E5 . D5 . - .
+F5 . A5 . - . A5 . C6 . A5 . F5 . - .
+G5 . B5 . - . D6 . B5 . G5 . A5 . B5 .
+C6 . - . G5 . C6 . E6 . D6 . C6 . G5 .
+A5 . G5 . E5 . G5 . C6 . . . - . . .
+A5 . - . A5 . C6 . D6 . C6 . A5 . F5 .
+G5 . A5 . B5 . D6 . C6 . . . - . . .
+A5 . . . C6 . . . B5 . A5 . E5 . . .
+F5 . . . A5 . . . G5 . F5 . C5 . . .
+E5 . . . G5 . . . C6 . G5 . E5 . . .
+D5 . E5 . G5 . A5 . B5 . . . - . . .
+A5 . . . C6 . . . E6 . D6 . C6 . . .
+F6 . E6 . D6 . C6 . A5 . . . C6 . . .
+B5 . . . G5 . B5 . D6 . . . B5 . D6 .
+G6 . . . . . . . - . . . . . . .
+A5 . F5 . A5 . C6 . - . C6 . A5 . F5 .
+B5 . G5 . B5 . D6 . - . D6 . B5 . G5 .
+G5 . E5 . G5 . B5 . - . B5 . G5 . E5 .
+C6 . A5 . C6 . E6 . - . E6 . C6 . A5 .
+F6 . . E6 . . D6 . C6 . . D6 . . E6 .
+D6 . . C6 . . B5 . A5 . . G5 . . A5 .
+C6 . G5 . E5 . G5 . C6 . D6 . E6 . G6 .
+C6 . . . - . . . C6 . . . - . . .
+tune giant 5 : drive | Am Am F E Am Am F E Dm Am Bb E Dm F E E
+A5 . . E5 . . A5 . B5 . . A5 . . E5 .
+A5 . . C6 . . B5 . A5 . . E5 . . C5 .
+F5 . . A5 . . C6 . B5 . . A5 . . F5 .
+E5 . . G#5 . . B5 . E6 . . . D6 . B5 .
+A5 . . E5 . . A5 . B5 . . C6 . . E6 .
+E6 . D6 . C6 . B5 . C6 . B5 . A5 . E5 .
+F5 . A5 . C6 . F6 . E6 . D6 . C6 . A5 .
+G#5 . . . B5 . . . E5 . . . - . . .
+D6 . . . A5 . . . F6 . . . E6 . D6 .
+C6 . . . A5 . . . E6 . . . D6 . C6 .
+A#5 . . . D6 . . . F6 . . . D6 . A#5 .
+B5 . G#5 . E5 . G#5 . B5 . E6 . . . . .
+D6 . D6 . - . F6 . . . E6 . D6 . . .
+C6 . C6 . - . F6 . . . E6 . C6 . . .
+B5 . G#5 . B5 . E6 . B5 . G#5 . B5 . E6 .
+E5 . F5 . G#5 . B5 . D6 . E6 . G#6 . B6 .
+tune clear 6 once : bounce | C F G C
+C6 . G5 . E5 . G5 . C6 . E6 . G6 . . .
+F6 . E6 . D6 . C6 . A5 . C6 . F6 . . .
+G6 . F6 . E6 . D6 . B5 . D6 . G6 . . .
+C7 . . . G6 . . . C6 . . . . . . .
+tune over 8 once : soft | Am F Dm E Am
+E6 . . . C6 . . . A5 . . . . . . .
+F5 . . . A5 . . . C6 . . . . . . .
+D5 . . . F5 . . . A5 . . . . . . .
+G#5 . . . B5 . . . E5 . . . . . . .
+A5 . . . . . . . . . . . - . . .

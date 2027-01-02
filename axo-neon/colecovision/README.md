@@ -1,0 +1,59 @@
+# Axo Neon for the ColecoVision
+
+A game for the ColecoVision (1982) with Opcode's **Super Game Module** (2012):
+24 KB more of memory and three more voices. Without the module it says so and
+stops. A MegaCart of 128 KB.
+
+**Controls:** the stick walks, the left button (or up) jumps, the right button
+blows a bubble, `*` or `#` pauses. After GAME OVER the left button goes on from
+the same cave with no points, the right one ends. Left alone, the title shows a
+game being played.
+
+## How it works
+
+- Every tile of the screen has its own dots, and they are kept in the module's
+  memory too. Bubbles are drawn into that copy by exclusive or, a second time to
+  take them away, so they pass over rock, words and one another.
+- The axolotl, the enemies, the fruit and the bubbles just blown are the chip's
+  own figures, four to a line. Who is first changes at each picture.
+- The giant is 64 by 56 dots, in tiles, at every second dot: 64 pictures of it.
+- The game is worked out 60 times a second. Some pictures take longer than one
+  turn of the beam and the next ones make up for it: in the films no tick is lost.
+
+Code, pictures and music were made with Claude. No line of Coleco's is included.
+
+## Building
+
+    sh build.sh                        # build/axo-neon.col
+    ART=1 sh build.sh                  # the two big pictures and the giant too
+    N=1000 sh build.sh                 # quicker to compile, slower to run
+    FILM=../build/x.bin SEED=2 sh build.sh   # one that plays by itself a list made by core/play.c
+
+It needs SDCC 4.6.0 in `C:\Program Files\SDCC` and Python with numpy and Pillow.
+`build/bios.rom` is ours, a few instructions that start it, so that an emulator
+needs no Coleco file.
+
+## Looking at it
+
+These need Gearcoleco in `../../tools/gear` and Node:
+
+- `play.mjs` - a list of moves through the emulator's pad, and the ticks lost;
+- `film.mjs`, then `film.py` - the film, out of a build made with `FILM=`;
+- `checks.mjs over|pause|attract|bare` - what a game alone does not show;
+- `where.mjs` - where the time of a picture goes.
+
+## Before changing it
+
+- The same list of moves must end with the same score here and on the computer.
+  Nothing outside `core/` may call `rnd()`: a noise did once.
+- While the picture is drawn the video chip takes a byte every 28.6 T at best.
+  `sprites_up` is faster than that only when the beam is going back up.
+  An emulator does not show the mistake, a console would.
+- The last 64 bytes of a bank switch banks when read: `pack.py` refuses them.
+- Two banks also hold code: `show.c` and the caves with the small pictures,
+  `sound.c` with the tunes. They run only with their bank in place.
+
+## State
+
+Run in Gearcoleco 1.8.3 only, from the title to the end. **Never tried on a real
+console**, nor with a real module.
