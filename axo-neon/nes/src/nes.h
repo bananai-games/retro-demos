@@ -22,7 +22,9 @@ void off(void); void on(void);
 void picture(const u8 *nt, u8 chr, const u8 *pal);
 void text(u8 row, u8 col, const char *s); void middle(u8 row, const char *s);
 extern __zp u8 fig_x, fig_y, fig_n, fig_a, fig_at; void figure(void); void hide(void);   /* start.s */
-void sway(u8 k);
+extern volatile __zp u8 giant_due; extern u8 giant_chr, win_row, win_col, win_r, win_d, cells[1024]; void compose(void);
+void sway(u8 k); void giant(void); void forget(void); void page(void);
+extern char digits[7]; void count(void);
 void draw_cave(void); void over(u8 row, const char *s); void lines(void); void status(void);
 void draw(void); void ears(void); void no_figures(void);
 #endif

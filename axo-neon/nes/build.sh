@@ -8,7 +8,7 @@ D="-DPLAYERS=2 -DFROM=${FROM:-0}"
 [ -n "$FILM" ] && python gen/film.py "$FILM" "$((23089 + ${SEED:-2}))" && D="$D -DFILM"
 c() { sdcc -mmos6502 --opt-code-speed --max-allocs-per-node ${N:-3000} -I../core -Ibuild -Isrc $D $4 -S $2 -o build/$1.asm && python gen/zero.py $1 $3 >> build/data.log && sdas6500 -plosgff build/$1.rel build/$1.asm; }
 F="--codeseg HOME --constseg HOME"; pids=""
-c game ../core/game.c 43 & pids="$pids $!"; c main src/main.c 0 "$F" & pids="$pids $!"; c show src/show.c 0 "$F" & pids="$pids $!"; c sound src/sound.c 0 "$F" & pids="$pids $!"
+c game ../core/game.c 28 & pids="$pids $!"; c main src/main.c 0 "$F" & pids="$pids $!"; c show src/show.c 0 "$F" & pids="$pids $!"; c sound src/sound.c 0 "$F" & pids="$pids $!"
 for p in $pids; do wait $p; done
 ! grep -l "^__xinit" build/main.asm build/show.asm build/sound.asm build/game.asm || { echo "a variable with a first value would be in the ROM"; exit 1; }
 sed "s/FIGS/$(sed -n 's/#define CHR_FIGURES //p' build/data.h)/g" src/start.s > build/start_.s

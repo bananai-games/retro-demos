@@ -40,11 +40,21 @@ void picture(const u8 *nt, u8 chr, const u8 *pal)
 	off(); bank_a(4); at(0x2000); load(nt, 4); bank_a(1);
 	chr_rock = chr; chr_plant = chr + 2; for (i = 0; i < 32; i++) palette[i] = pal[i];
 }
+/* An empty page for words: pink above, white, cyan below. */
+void page(void)
+{
+	static const u8 pal[16] = { 0x0F, 2, 0x12, 0x30, 0x0F, 2, 0x12, 0x25, 0x0F, 2, 0x12, 0x2C, 0x0F, 2, 0x12, 0x30 }; u8 i, r;
+	off(); chr_rock = CHR_ROCK00; chr_plant = CHR_PLANT00; for (i = 0; i < 32; i++) palette[i] = pal[i & 15];
+	at(0x2000); for (r = 0; r < 30; r++) for (i = 0; i < 32; i++) PPU_D = 0;
+	for (i = 0; i < 64; i++) PPU_D = i < 16 ? 0x55 : i < 40 ? 0 : 0xAA;
+}
 
 /* ---- a cave ---- */
-static const u8 rock_tint[4][3] = { { 0x02, 0x14, 0x35 }, { 0x02, 0x1A, 0x39 }, { 0x02, 0x17, 0x28 }, { 0x02, 0x11, 0x31 } };
+static const u8 rock_tint[4][2] = { { 0x14, 0x35 }, { 0x1A, 0x39 }, { 0x17, 0x28 }, { 0x11, 0x31 } };
+static const u8 far_tint[4] = { 0x02, 0x0B, 0x04, 0x07 };       /* the reef, the kelp, the temple, the vents */
 static const u8 colours[32] = { 0x0F, 2, 0x14, 0x35, 0x0F, 2, 0x15, 0x35, 0x0F, 2, 0x1C, 0x3C, 0x0F, 2, 0x10, 0x30,
 	0x0F, 0x0F, 0x25, 0x30, 0x0F, 0x0F, 0x2C, 0x30, 0x0F, 0x0F, 0x13, 0x30, 0x0F, 0x0F, 0x27, 0x30 };
+static u8 far_, seen, giant_col, giant_row; static const u8 *field;     /* which backdrop; whether the giant is there, and at which tile */
 #define DOWN 3                          /* the screen has three rows over the cave's, and three under */
 static u8 row_tiles[32];
 /* One row of the cave as it is without words: rock by which sides are open, and behind it the plants. */
@@ -52,7 +62,7 @@ static void row_of(u8 r)
 {
 	static u8 c, k; static const u8 *m, *f;
 	/* From the row above and never with an index under nought: the compiler would read 256 further on. */
-	m = map + ((u16)(r > 23 ? 22 : r ? r - 1 : 0) << 5); bank_a(4); f = FIELD + ((u16)(u8)(r - 11) << 4);
+	m = map + ((u16)(r > 23 ? 22 : r ? r - 1 : 0) << 5); bank_a(4); f = field + ((u16)(u8)(r - 11) << 4);
 	for (c = 0; c < 32; c++, m++) {
 		if (!r) { row_tiles[c] = 0; continue; }
 		if (m[WIDE]) {
@@ -62,25 +72,66 @@ static void row_of(u8 r)
 			if (r < 23 && !m[2 * WIDE]) k |= 4;
 			if (c && !m[WIDE - 1]) k |= 8;
 			row_tiles[c] = ROCK + k;
-		} else row_tiles[c] = r >= 11 ? f[c & 15] : r > 1 && r < 8 ? RAYS + ((r - 2) << 3) + (c & 7) : 0;
+		} else row_tiles[c] = here.boss ? 0 : r >= 11 ? f[c & 15] : r > 1 && r < 8 ? RAYS + ((r - 2) << 3) + (c & 7) : 0;
 	}
 	bank_a(1);
 }
 static const char *said[24]; static u8 due[24], due_n;
 static u8 rock_chr;
 /* Plants and light move with the water: 0, 2, 4 or 6. */
-void sway(u8 k) { chr_plant = CHR_PLANT0 + k; chr_rock = rock_chr + k; }
+void sway(u8 k) { if (here.boss) return; chr_plant = CHR_PLANT0 + (far_ << 3) + k; chr_rock = rock_chr + k; }
+/* ---- the giant ----
+   It is made of tiles, behind rock and words. Less than a tile further it is another bank;
+   at a tile further 12 by 11 tiles are written, all in one blank. */
+static const u8 pose_of[2] = { CHR_GIANT0000, CHR_GIANT1000 };
+static u8 giant_x, giant_y, giant_flash;
+static void giant_place(void)
+{
+	giant_x = (boss.px - 40) & 0xFE; giant_y = (boss.py - 38) & 0xFE;
+	giant_chr = pose_of[boss.mouth || (boss.doing == BEATEN && (boss.wait & 8))] + (boss.right ? 0 : 32) + ((giant_y & 6) << 2) + (giant_x & 6);
+}
+void giant(void)
+{
+	static u8 c, r;
+	if (!seen || giant_due) return;
+	if (!boss.on) { seen = 0; win_col = giant_col; win_row = giant_row; win_r = 0; win_d = 128; compose(); giant_due = 1; return; }
+	c = boss.hurt > 60 && (frame & 4) ? 0x30 : 0x13;
+	if (c != giant_flash && !queue_n) { giant_flash = palette[2] = c; palette_due = 1; }
+	giant_place(); c = giant_x >> 3; r = giant_y >> 3;
+	if (c == giant_col && r == giant_row) { chr_plant = giant_chr; return; }
+	win_col = c < giant_col ? c : giant_col; win_row = r < giant_row ? r : giant_row; win_r = c - win_col; win_d = r - win_row;
+	giant_col = c; giant_row = r; compose(); giant_due = 1;
+}
+/* What of the giant is seen in a row, where there is nothing else. */
+static void behind(u8 r)
+{
+	static u8 c, n;
+	r -= giant_row; if (!seen || r > 9) return;
+	n = 128; while (r) { n += 11; r--; }
+	for (c = 0; c < 11; c++, n++) if (!row_tiles[giant_col + c]) row_tiles[giant_col + c] = n;
+}
 void draw_cave(void)
 {
-	u8 r, c, k = here.look, t = 0;
+	static u16 a; u8 r, c, k = here.look, t = 0;
 	off();
+	far_ = cave_now < 25 ? 0 : cave_now < 50 ? 1 : cave_now < 75 ? 2 : cave_now < SHORT ? 3 : (cave_now - SHORT) & 3; field = FIELD + ((u16)far_ << 8);
 	while (k >= 5) { k -= 5; t++; }
-	rock_chr = CHR_ROCK00 + (k << 3); sway(0);
+	rock_chr = CHR_ROCK00 + (k << 3); chr_rock = rock_chr; sway(0);
 	for (c = 0; c < 32; c++) palette[c] = colours[c];
-	for (c = 0; c < 3; c++) palette[c + 1] = rock_tint[t][c];
+	for (c = 1; c < 16; c += 4) palette[c] = far_tint[far_];
+	c = here.boss ? 14 : 2; palette[c] = rock_tint[t][0]; palette[c + 1] = rock_tint[t][1]; seen = 0;
+	if (here.boss) { palette[1] = 0x03; giant_flash = palette[2] = 0x13; palette[3] = 0x35; giant_place(); giant_col = giant_x >> 3; giant_row = giant_y >> 3; chr_plant = giant_chr; seen = 1; }
 	at(0x2000); for (r = 0; r < 3; r++) for (c = 0; c < 32; c++) PPU_D = 0;
-	for (r = 0; r < 27; r++) { row_of(r); for (c = 0; c < 32; c++) PPU_D = row_tiles[c]; }
-	for (c = 0; c < 64; c++) PPU_D = c < 8 ? ((c & 7) < 2 ? 0x55 : (c & 7) > 5 ? 0xAA : 0xFF) : 0;
+	for (r = 0, a = 0; r < 27; r++) {
+		row_of(r);
+		if (seen) { for (c = 0; c < 32; c++) cells[a++] = row_tiles[c]; behind(r); }
+		for (c = 0; c < 32; c++) PPU_D = row_tiles[c];
+	}
+	for (c = 0; c < 64; c++) {          /* with a giant the rock around has the fourth colours; the ledges have the giant's, which comes down on them */
+		k = c < 8 ? ((c & 7) < 2 ? 0x55 : (c & 7) > 5 ? 0xAA : 0xFF) : 0;
+		if (seen && c >= 8) { t = c >> 3; k = t == 1 ? 0x0F : t == 6 ? 0xF0 : t == 7 ? 0xFF : 0; if (!(c & 7)) k |= 0x33; if ((c & 7) == 7) k |= 0xCC; }
+		PPU_D = k;
+	}
 	for (r = 0; r < 24; r++) said[r] = 0;
 	due_n = 0;
 	text(2, 2, team & 1 ? "1P" : "  "); text(2, 8, "SCORE"); text(2, 19, "CAVE"); text(2, 28, team & 2 ? "2P" : "  ");
@@ -90,17 +141,18 @@ void over(u8 row, const char *s) { if (said[row] == s) return; said[row] = s; du
 void lines(void)
 {
 	u8 r, n, i; const char *s;
-	if (queue_n || !due_n) return;
+	if (queue_n || !due_n || giant_due) return;
 	r = due[0]; due_n--; for (i = 0; i < due_n; i++) due[i] = due[i + 1];
 	row_of(r); s = said[r];
 	if (s) { n = length(s); i = 16 - (n >> 1); while (*s) row_tiles[i++] = *s++ - 32; }
+	if (here.boss) { u8 *d = cells + ((u16)r << 5); for (i = 0; i < 32; i++) *d++ = row_tiles[i]; behind(r); }
 	put_at = 0; ask(row_at(r + DOWN) + 2, 28); for (i = 2; i < 30; i++) queue[put_at++] = row_tiles[i]; queue[put_at] = 0; queue_n = put_at;
 }
 
 /* ---- the score: only what has changed ---- */
-static u32 shown_score; static u8 shown_left[2], shown_cave, digits[7];
+static u32 shown_score; static u8 shown_left[2], shown_cave; char digits[7];
 void forget(void) { shown_score = 0xFFFFFF; shown_left[0] = shown_left[1] = shown_cave = 255; }
-static void count(void)
+void count(void)
 {
 	static const u16 tens[] = { 10000, 1000, 100, 10, 1 }; static u8 i, n; static u16 v; static u32 s;
 	s = score; n = 0; if (s >= 50000) { s -= 50000; n = 5; } while (s >= 10000) { s -= 10000; n++; }        /* in tens: five figures and a nought */
@@ -156,6 +208,11 @@ void draw(void)
 		if (!b->state) continue;
 		if (b->foe != NOBODY) { f = foes + b->foe; n = f->kind; a = foe_pal[n]; if (b->age > 500 && (frame & 8)) a = 0; fig(b->px, b->py, caught[n], a); }
 		else if (b->kind == SPARK) fig(b->px, b->py, S_LIT, frame & 8 ? 3 : 1); else fig(b->px, b->py, S_BUBBLE, 1);
+	}
+	if (seen && boss.on && (boss.doing != BEATEN || frame & 2)) {          /* its lamp, redder as it weakens */
+		static const u8 lamps[2][2] = { LAMPS };
+		n = boss.mouth != 0; a = lamps[n][0]; if (!boss.right) a = 79 - a;
+		fig(giant_x + a, giant_y + lamps[n][1], S_LAMP, boss.hurt && (frame & 4) ? 0 : 3);
 	}
 	for (i = 0; i < 2; i++) if (bolts[i].on) fig(bolts[i].px, bolts[i].py, S_BOLT, 3);
 	for (i = 0, u = fruits; i < FRUITS; i++, u++) if (u->on) fig(u->px, u->py, fruit_skin[u->kind], fruit_pal[u->kind]);

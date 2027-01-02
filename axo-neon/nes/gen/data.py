@@ -51,21 +51,22 @@ for k in range(5):
     for p in range(4): bank(f'ROCK{k}{p}', letters+rocks(k)+RAYS[p], 2048)
 H += ['#define ROCK 64', '#define RAYS 80']
 # ---- plants far away, in the one dark colour all palettes share; they sway: four pictures of the same tiles
-reef = np.array(Image.open('../../nes/assets/reef.png').convert('L')); reef = reef[:, 64:192]; PH = 4; ways = []
-for p in range(PH):
-    w = np.zeros((128, 128), int); s = (0, 1, 0, -1)[p]
-    for y in range(128): w[y] = np.roll(reef[y] > 24, round(s*1.9*((128-y)/128)**1.5))
-    ways.append(w)
-seen = {(b'\0'*16,)*PH: 0}; field = []; plants = [bytearray(tile(np.zeros((8, 8), int))) for _ in range(PH)]
-for r in range(16):
-    for c in range(16):
-        k = tuple(tile(w[r*8:r*8+8, c*8:c*8+8]) for w in ways)
-        if k not in seen:
-            seen[k] = len(seen)
-            for p in range(PH): plants[p] += k[p]
-        field.append(128+seen[k] if seen[k] else 0)
-print('plants:', len(seen), 'tiles'); assert len(seen) <= 128
-for p in range(PH): bank(f'PLANT{p}', bytes(plants[p]), 2048)
+reef = np.array(Image.open('../../nes/assets/reef.png').convert('L'))[:, 64:192]; PH = 4; field = []
+def swaying(p): return np.stack([np.roll(reef[y] > 24, round((0, 1, 0, -1)[p]*1.9*((128-y)/128)**1.5)) for y in range(128)])
+H.append('#define CHR_PLANT0 CHR_PLANT00')
+for b, name in enumerate(('reef', 'kelp', 'temple', 'vents')):
+    ways = [swaying(p) for p in range(PH)] if not b else list(np.array(Image.open(f'assets/{name}.png').convert('L')).reshape(4, 96, 128) > 0)
+    seen = {(b'\0'*16,)*PH: 0}; plants = [bytearray(16) for _ in range(PH)]
+    for r in range(12):
+        for c in range(16):
+            k = tuple(tile(w[r*8:r*8+8, c*8:c*8+8].astype(int)) for w in ways)
+            if k not in seen:
+                seen[k] = len(seen)
+                for p in range(PH): plants[p] += k[p]
+            field.append(128+seen[k] if seen[k] else 0)
+    print(name, len(seen), 'tiles'); assert len(seen) <= 128
+    field += [0]*64                         # under the floor, where there are holes
+    for p in range(PH): bank(f'PLANT{b}{p}', bytes(plants[p]), 2048)
 # ---- figures of 16 by 16: the body 2, the light 3, and around them and in their holes the dark, 1
 def sprites():
     S, L, i = {}, blocks(OLD+'assets/sprites.txt'), 0
@@ -106,7 +107,24 @@ for w in ('500', '1000', '2000', '4000', '8000', '3000'):
         for r in range(5):
             for b in range(3): a[5+r][x+k*4+b] = 3*(D35[ch][r] >> (2-b) & 1)
     add('p'+w, rim(a))
+y, x = np.mgrid[0:16, 0:16]-7.5; add('lamp', np.where(x*x+y*y < 30, np.where((x+2)**2+(y+2)**2 < 6, 3, 2), 0))
 bank('FIGURES', bytes(fig), 4096); H.append('enum { '+', '.join('S_'+n.upper() for n in E)+' };'); print('figures:', len(E))
+ART = '../../../axo-neon/art/frames/'
+# ---- the giant, 80 by 72, in tiles: two poses, two ways, at every second dot across and down. 11 tiles by 10 each, always the
+# same numbers: to move it less than a tile is to show another bank
+def fish(n, w, h):
+    f = Image.open(ART+n+'.png').convert('RGBA'); f = f.crop(f.getbbox()).resize((w, h), Image.LANCZOS); p = np.array(f).astype(int); r, g, b, al = (p[:, :, k] for k in range(4)); l = (r+g+b)/3
+    o = np.full((h, w), 2); o[l < 88] = 1; o[(r > 185) & (l > 150)] = 3; o[al < 120] = 0
+    y, x = np.nonzero((r > 190) & (g > 180) & (b < 190) & (al > 200) & (np.arange(h)[:, None] < h/3)); return o, (int(x.mean().round()), int(y.mean().round())) if len(x) else None
+at_lamp = []
+for pose, n in enumerate(('boss-swim0', 'boss-spit')):
+    a, lamp = fish(n, 80, 72); at_lamp.append(lamp)
+    for way in range(2):
+        q = a if not way else a[:, ::-1]
+        for y in range(4):
+            for x in range(4):
+                z = np.zeros((80, 88), int); z[y*2:y*2+72, x*2:x*2+80] = q; bank(f'GIANT{pose}{way}{y}{x}', b''.join(tile(z[r*8:r*8+8, c*8:c*8+8]) for r in range(10) for c in range(11)), 2048)
+H.append('#define LAMPS '+', '.join(f'{{{x}, {y}}}' for x, y in at_lamp)); print('lamps', at_lamp)
 # ---- whole pictures: 0 to 3 a dot, a palette every 16 dots; the letters stay where they are
 def picture(name, a, pal, words):
     keep = {ord(c)-32 for c in words+' '}; free = [k for k in range(256) if k not in keep]; T = {tile(font[k]): k for k in keep}; store = bytearray(letters.ljust(4096, b'\0')); nt = bytearray()
@@ -124,7 +142,6 @@ for y in range(88):
         i, j = min(x//8, 10-x//8), min(y//8, 10-y//8)
         if i*j == 0 and i+j < 3: box[y][x] = 2*g[y][x]          # in the round corners the picture says where the blue is
 a[56:144, 84:172] = box; a[168:200, 24:232] = np.where(dots('maker.png'), 3, 0); logo = picture('LOGO', a, np.zeros((15, 16), int), '')
-ART = '../../../axo-neon/art/frames/'
 def axo(n, h, flip):
     f = Image.open(ART+n+'.png').convert('RGBA'); f = f.crop(f.getbbox()); f = f.resize((round(f.width*h/f.height), h), Image.LANCZOS)
     if flip: f = f.transpose(0)
@@ -136,6 +153,13 @@ for r, k in ((2, 0), (3, 1), (4, 2)): pal[r] = k
 for n, x, flip, k in (('one-jump', 40, 0, 0), ('two-jump', 168, 1, 3)):
     z = axo(n, 48, flip); y = 96; u = a[y:y+z.shape[0], x:x+z.shape[1]]; u[z > 0] = z[z > 0]; pal[6:9, x//16:(x+63)//16] = k
 title = picture('TITLE', a, pal, '+12 PLAYERS BANANAI.GAMES FREE 2027')
+a = np.zeros((240, 256), int); pal = np.zeros((15, 16), int)
+def put(z, x, y, k): u = a[y:y+z.shape[0], x:x+z.shape[1]]; u[z > 0] = z[z > 0]; pal[y//16:(y+z.shape[0]+15)//16, x//16:(x+z.shape[1]+15)//16] = k
+put(axo('one-jump', 48, 0), 16, 112, 1); put(axo('two-jump', 48, 1), 192, 112, 2); put(fish('boss-sad', 90, 80)[0], 83, 80, 0)
+end = picture('END', a, pal, 'THE SEA IS SAFE! SCORE 0123456789 THANK YOU FOR PLAYING THE WHOLE GAME IS FREE AT BANANAI.GAMES')
+# ---- a word for every fifth cave, the same as on the ColecoVision
+def word(k): h = (k*0x6B5D+0x35A7) & 0xFFFF; h ^= h >> 7; return ''.join('BCDFGHJKLMNPRSTV'[h >> 4*i & 15] for i in range(4))
+H.append('#define WORDS '+', '.join(f'"{word(k)}"' for k in range(1, 20)))
 # ---- the tunes: notes as periods, a byte a sixteenth and voice
 src = open(OLD+'gen/data.py').read(); ns = {'blocks': lambda p: blocks(OLD+p)}; i = src.index("N = {'C'"); exec(src[i:src.index('def hz')], ns); exec(src[src.index('KEEP, OFF'):src.index('# ---- a game to look at')], ns); T = ns['tunes']()
 notes = b''.join(min(2047, round(1789773/16/(440*2**((m-69)/12)))-1).to_bytes(2, 'little') for m in range(ns['LOW'], 110))
@@ -146,10 +170,10 @@ def write(n, at, things):
     assert len(b) <= 8192, (n, len(b)); open(f'build/bank{n}.bin', 'wb').write(b.ljust(8192, b'\xff')); print('bank', n, len(b))
 C = list(caves.packed()); HALF = 60; H.append(f'#define HALF {HALF}')
 write(2, 0xA000, [('CAVES_0', b''.join(C[:HALF]))]); write(3, 0xA000, [('CAVES_1', b''.join(C[HALF:]))])
-write(4, 0xA000, [('FIELD', bytes(field)), ('NT_LOGO', logo), ('NT_TITLE', title)]); write(5, 0xA000, [('NOTES', notes)]+[(f'TUNE{k}', bytes(t[3])) for k, t in enumerate(T)])
+write(4, 0xA000, [('FIELD', bytes(field)), ('NT_LOGO', logo), ('NT_TITLE', title), ('NT_END', end)]); write(5, 0xA000, [('NOTES', notes)]+[(f'TUNE{k}', bytes(t[3])) for k, t in enumerate(T)])
 for k, t in enumerate(T): H.append(f'#define T_{t[0].upper()} {k}')
 H.append('#define TUNES '+', '.join(f'{{TUNE{k}, {t[4]}, {t[1]}, {int(t[2])}}}' for k, t in enumerate(T)))
-n = 32768
+assert len(chars) <= 262144; n = 32768
 while n < len(chars): n *= 2
 open('build/chr.bin', 'wb').write(bytes(chars).ljust(n, b'\0')); print('pictures:', len(chars)//1024, 'of', n//1024, 'KB')
 h = '/* Made by gen/data.py. */\n'+'\n'.join(H)+'\n'

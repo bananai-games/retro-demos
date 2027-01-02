@@ -27,12 +27,24 @@ _load_PARM_2::	.ds 2
 _load_PARM_3::	.ds 1
 from:	.ds 2
 save:	.ds 1
+_giant_due::	.ds 1		; the giant has moved by a tile: its window goes to the screen whole
+base:	.ds 1
 	.area OSEG_main (PAG, OVR)	; build.sh gives these four their places: the linker would not
 	.area OSEG_show (PAG, OVR)
 	.area OSEG_sound (PAG, OVR)
 	.area OSEG_game (PAG, OVR)
 	.area BSS
 _palette::	.ds 32
+_giant_chr::	.ds 1
+_win_row::	.ds 1			; the window: 12 tiles by 11 of the cave, that hold the giant before and after
+_win_col::	.ds 1
+_win_r::	.ds 1			; how far inside it the giant begins: 0 or 1 across
+_win_d::	.ds 1			; and down; 128: there is no giant
+win_hi:	.ds 11
+win_lo:	.ds 11
+win:	.ds 132
+rows_left:	.ds 1
+_cells::	.ds 1024		; a cave with a giant, without the giant; a little more than its 27 rows
 	.area QUEUE (ABS)
 	.org 0x0200
 _oam::	.ds 256
@@ -118,7 +130,11 @@ nmi:	pha
 	sta 0x2003
 	lda #2
 	sta 0x4014
-	lda *_palette_due
+	lda *_giant_due
+	beq 7$
+	jsr giant_out
+	jmp 5$
+7$:	lda *_palette_due
 	beq 1$
 	ldx #0x3f
 	stx 0x2006
@@ -176,6 +192,142 @@ nmi:	pha
 	pla
 	rti
 irq:	rti
+; 132 tiles in one blank: nothing else has room beside them.
+giant_out:
+	lda _giant_chr
+	sta *_chr_plant
+	ldx #0
+	stx *_giant_due
+	ldy #0
+1$:	lda win_hi,y
+	sta 0x2006
+	lda win_lo,y
+	sta 0x2006
+	lda win+0,x
+	sta 0x2007
+	lda win+1,x
+	sta 0x2007
+	lda win+2,x
+	sta 0x2007
+	lda win+3,x
+	sta 0x2007
+	lda win+4,x
+	sta 0x2007
+	lda win+5,x
+	sta 0x2007
+	lda win+6,x
+	sta 0x2007
+	lda win+7,x
+	sta 0x2007
+	lda win+8,x
+	sta 0x2007
+	lda win+9,x
+	sta 0x2007
+	lda win+10,x
+	sta 0x2007
+	lda win+11,x
+	sta 0x2007
+	txa
+	clc
+	adc #12
+	tax
+	iny
+	cpy #11
+	bne 1$
+	rts
+; The window made: rock and words are before the giant, which is before nothing.
+_compose::
+	lda _win_row
+	sta *from+1
+	lda #0			; 32 times the row
+	lsr *from+1
+	ror a
+	lsr *from+1
+	ror a
+	lsr *from+1
+	ror a
+	clc
+	adc _win_col
+	sta *from
+	tay				; the screen has three rows more, 96 tiles
+	clc
+	adc #96
+	sta win_lo
+	lda *from+1
+	adc #0x20
+	sta win_hi
+	ldx #0
+1$:	lda win_lo,x
+	clc
+	adc #32
+	sta win_lo+1,x
+	lda win_hi,x
+	adc #0
+	sta win_hi+1,x
+	inx
+	cpx #10
+	bne 1$
+	tya
+	clc
+	adc #<_cells
+	sta *from
+	lda *from+1
+	adc #>_cells
+	sta *from+1
+	lda #11
+	sta rows_left
+	lda #128			; the number of the giant's first tile, less where it begins
+	sec
+	sbc _win_r
+	sta *base
+	ldx #0
+2$:	ldy #0
+	lda #11			; which of the giant's rows
+	sec
+	sbc rows_left
+	sec
+	sbc _win_d
+	cmp #10
+	bcs 6$
+3$:	lda [*from],y
+	bne 4$
+	tya
+	clc
+	adc *base
+4$:	sta win,x
+	inx
+	iny
+	cpy #12
+	bne 3$
+	ldy _win_r			; twelve across and the giant has eleven: one is not its own
+	beq 5$
+	ldy #0
+	lda [*from],y
+	sta win-12,x
+	jmp 8$
+5$:	ldy #11
+	lda [*from],y
+	sta win-1,x
+8$:	lda *base
+	clc
+	adc #11
+	sta *base
+	bne 9$
+6$:	lda [*from],y
+	sta win,x
+	inx
+	iny
+	cpy #12
+	bne 6$
+9$:	lda *from
+	clc
+	adc #32
+	sta *from
+	bcc 7$
+	inc *from+1
+7$:	dec rows_left
+	bne 2$
+	rts
 ; Both pads: a bit each, A first, in the highest.
 _pad_read::
 	lda #1
